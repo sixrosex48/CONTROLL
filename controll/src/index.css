@@ -1,0 +1,63 @@
+:root {
+  --bg: #0b0b0c;
+  --surface: #121215;
+  --surface-hover: #18181c;
+  --line: #232328;
+  --line-hover: #35353d;
+  --ink: #f4f4f6;
+  --ink-muted: #a1a3ab;
+  --ink-inverse: #0b0b0c;
+  --accent: #f47b20;
+  --accent-hover: #f78e40;
+  --error: #f07178;
+
+  --font-sans: 'Schibsted Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-brand: 'Michroma', 'Schibsted Grotesk', system-ui, sans-serif;
+
+  color-scheme: dark;
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--ink);
+  background-color: var(--bg);
+  scrollbar-color: var(--line-hover) var(--bg);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+::selection {
+  background-color: var(--accent);
+  color: var(--ink-inverse);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100svh;
+  background-color: var(--bg);
+  color: var(--ink);
+  caret-color: var(--accent);
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
