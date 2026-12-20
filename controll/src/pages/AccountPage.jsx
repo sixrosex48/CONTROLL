@@ -1,21 +1,13 @@
 import { BrandMark } from '../components/BrandMark'
+import { SessionNav } from '../components/SessionNav'
 
-export function AccountPage({ usuario, onGoToAdmin, onLogout }) {
+export function AccountPage({ usuario, onGoToAdmin, onGoToMotos, onGoToForum, onGoToProfile, onLogout }) {
   return (
     <div className="home-page">
       <header className="site-header">
         <div className="container account-header">
           <BrandMark />
-          <div className="account-actions">
-            {usuario.rol === 'admin' && (
-              <button type="button" className="account-admin-link" onClick={onGoToAdmin}>
-                Administración
-              </button>
-            )}
-            <button type="button" className="header-login-btn" onClick={onLogout}>
-              Cerrar sesión
-            </button>
-          </div>
+          <SessionNav active="account" onGoForum={onGoToForum} onGoProfile={onGoToProfile} onGoMotos={onGoToMotos} onGoAdmin={usuario.rol === 'admin' ? onGoToAdmin : undefined} onLogout={onLogout} />
         </div>
       </header>
 

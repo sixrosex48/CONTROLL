@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { BrandMark } from '../components/BrandMark'
 import { fetchConAuth } from '../api/fetchConAuth'
+import { SessionNav } from '../components/SessionNav'
 
 function formatDate(value) {
   const date = new Date(value)
@@ -8,7 +9,7 @@ function formatDate(value) {
   return new Intl.DateTimeFormat('es-CO', { dateStyle: 'medium' }).format(date)
 }
 
-export function AdminPage({ onBack, onLogout, onUnauthorized }) {
+export function AdminPage({ onBack, onGoToMotos, onGoToForum, onGoToProfile, onLogout, onUnauthorized }) {
   const [usuarios, setUsuarios] = useState([])
   const [error, setError] = useState('')
   const [isLoading, setIsLoading] = useState(true)
@@ -42,14 +43,7 @@ export function AdminPage({ onBack, onLogout, onUnauthorized }) {
       <header className="site-header">
         <div className="container account-header">
           <BrandMark />
-          <div className="account-actions">
-            <button type="button" className="account-admin-link" onClick={onBack}>
-              Mi cuenta
-            </button>
-            <button type="button" className="header-login-btn" onClick={onLogout}>
-              Cerrar sesión
-            </button>
-          </div>
+          <SessionNav active="admin" onGoForum={onGoToForum} onGoProfile={onGoToProfile} onGoMotos={onGoToMotos} onGoAccount={onBack} onLogout={onLogout} />
         </div>
       </header>
 

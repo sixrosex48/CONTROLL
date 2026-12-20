@@ -4,6 +4,10 @@ import { LoginPage } from './pages/LoginPage'
 import { RegisterPage } from './pages/RegisterPage'
 import { AccountPage } from './pages/AccountPage'
 import { AdminPage } from './pages/AdminPage'
+import { MotosPage } from './pages/MotosPage'
+import { ForoPage } from './pages/ForoPage'
+import { PerfilPage } from './pages/PerfilPage'
+import { PublicacionPage } from './pages/PublicacionPage'
 import { fetchConAuth } from './api/fetchConAuth'
 import './App.css'
 
@@ -12,7 +16,15 @@ function getViewFromHash() {
   if (window.location.hash === '#/registro') return 'register'
   if (window.location.hash === '#/app') return 'private'
   if (window.location.hash === '#/admin') return 'admin'
+  if (window.location.hash === '#/motos') return 'motos'
+  if (window.location.hash.startsWith('#/foro')) return 'forum'
+  if (window.location.hash.startsWith('#/perfil/')) return 'profile'
+  if (window.location.hash.startsWith('#/publicacion/')) return 'post'
   return 'home'
+}
+
+function getRouteId() {
+  return window.location.hash.split('/')[2] || ''
 }
 
 function App() {
@@ -22,16 +34,21 @@ function App() {
     () => !sessionStorage.getItem('controll_token'),
   )
 
-  const navigateTo = useCallback((nextView) => {
+  const navigateTo = useCallback((nextView, id) => {
     const nextHash = {
       home: '#/',
       login: '#/login',
       register: '#/registro',
       private: '#/app',
       admin: '#/admin',
+      motos: '#/motos',
+      forum: '#/foro',
     }[nextView]
-    if (window.location.hash !== nextHash) {
-      window.location.hash = nextHash
+    const targetHash = nextView === 'profile' ? `#/perfil/${id}`
+      : nextView === 'post' ? `#/publicacion/${id}`
+        : nextHash
+    if (window.location.hash !== targetHash) {
+      window.location.hash = targetHash
     }
     setView(nextView)
     window.scrollTo(0, 0)
@@ -51,6 +68,8 @@ function App() {
       if (!sessionStorage.getItem('controll_token')) {
         return
       }
+      const requestedView = getViewFromHash()
+      const requestedId = getRouteId()
 
       try {
         const response = await fetchConAuth('/yo', {}, () => {
@@ -70,7 +89,8 @@ function App() {
         if (active) {
           setUsuario(restoredUser)
           setSessionReady(true)
-          navigateTo('private')
+          const privateViews = ['motos', 'forum', 'profile', 'post']
+          navigateTo(privateViews.includes(requestedView) ? requestedView : 'private', requestedId)
         }
       } catch {
         if (active) clearSession()
@@ -98,7 +118,7 @@ function App() {
 
   useEffect(() => {
     if (!sessionReady) return
-    if ((view === 'private' || view === 'admin') && !usuario) {
+    if ((view === 'private' || view === 'admin' || view === 'motos' || view === 'forum' || view === 'profile' || view === 'post') && !usuario) {
       if (window.location.hash !== '#/login') window.location.hash = '#/login'
     } else if (view === 'admin' && usuario.rol !== 'admin') {
       if (window.location.hash !== '#/') window.location.hash = '#/'
@@ -130,16 +150,42 @@ function App() {
     )
   }
 
+  const signedInNavigation = {
+    onGoForum: () => navigateTo('forum'),
+    onGoProfile: (id) => navigateTo('profile', id),
+    onGoMyProfile: () => navigateTo('profile', usuario.id),
+    onGoMotos: () => navigateTo('motos'),
+    onGoAccount: () => navigateTo('private'),
+    onGoAdmin: usuario?.rol === 'admin' ? () => navigateTo('admin') : undefined,
+  }
+
+  const logout = () => {
+    sessionStorage.removeItem('controll_token')
+    setUsuario(null)
+    navigateTo('home')
+  }
+
+  if (view === 'forum' && usuario) {
+    return <ForoPage {...signedInNavigation} onOpenPost={(id) => navigateTo('post', id)} onLogout={logout} onUnauthorized={clearSession} />
+  }
+
+  if (view === 'post' && usuario) {
+    return <PublicacionPage postId={getRouteId()} usuario={usuario} {...signedInNavigation} onLogout={logout} onUnauthorized={clearSession} />
+  }
+
+  if (view === 'profile' && usuario) {
+    return <PerfilPage profileId={getRouteId()} usuario={usuario} onOpenPost={(id) => navigateTo('post', id)} {...signedInNavigation} onLogout={logout} onUnauthorized={clearSession} />
+  }
+
   if (view === 'private' && usuario) {
     return (
       <AccountPage
         usuario={usuario}
-        onGoToAdmin={() => navigateTo('admin')}
-        onLogout={() => {
-          sessionStorage.removeItem('controll_token')
-          setUsuario(null)
-          navigateTo('home')
-        }}
+        onGoToMotos={signedInNavigation.onGoMotos}
+        onGoToForum={signedInNavigation.onGoForum}
+        onGoToProfile={signedInNavigation.onGoMyProfile}
+        onGoToAdmin={signedInNavigation.onGoAdmin}
+        onLogout={logout}
       />
     )
   }
@@ -149,11 +195,24 @@ function App() {
       <AdminPage
         onUnauthorized={clearSession}
         onBack={() => navigateTo('private')}
-        onLogout={() => {
-          sessionStorage.removeItem('controll_token')
-          setUsuario(null)
-          navigateTo('home')
-        }}
+        onGoToMotos={signedInNavigation.onGoMotos}
+        onGoToForum={signedInNavigation.onGoForum}
+        onGoToProfile={signedInNavigation.onGoMyProfile}
+        onLogout={logout}
+      />
+    )
+  }
+
+  if (view === 'motos' && usuario) {
+    return (
+      <MotosPage
+        onUnauthorized={clearSession}
+        onBack={() => navigateTo('private')}
+        onGoForum={signedInNavigation.onGoForum}
+        onGoMyProfile={signedInNavigation.onGoMyProfile}
+        onGoAccount={signedInNavigation.onGoAccount}
+        onGoAdmin={signedInNavigation.onGoAdmin}
+        onLogout={logout}
       />
     )
   }
