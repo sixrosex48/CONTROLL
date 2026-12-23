@@ -44,6 +44,14 @@ const limitarRespuestas = rateLimit({
     legacyHeaders: false,
     handler: (_req, res) => res.status(429).json({ error: 'Límite de 60 respuestas por hora alcanzado.' }),
 });
+const limitarMensajes = rateLimit({
+    windowMs: 60 * 60 * 1000,
+    limit: 60,
+    keyGenerator: (req) => String(req.usuario.id),
+    standardHeaders: true,
+    legacyHeaders: false,
+    handler: (_req, res) => res.status(429).json({ error: 'Límite de 60 mensajes por hora alcanzado.' }),
+});
 const recibirFoto = multer({
     storage: multer.memoryStorage(),
     limits: { fileSize: 200 * 1024, files: 1 },
@@ -810,6 +818,75 @@ app.post('/registro', limitarRegistro, async (req, res) => {
         console.error(e);
         res.status(500).json({ error: 'Error del servidor' });
     }
+});
+
+app.post('/mensajes', autenticar, limitarMensajes, async (req, res) => {
+    const destinatarioId = Number(req.body?.destinatario_id);
+    const contenido = typeof req.body?.contenido === 'string' ? req.body.contenido : '';
+    if (!Number.isInteger(destinatarioId) || destinatarioId < 1) return res.status(400).json({ error: 'El destinatario no es válido.' });
+    if (String(destinatarioId) === String(req.usuario.id)) return res.status(400).json({ error: 'No puedes enviarte mensajes a ti mismo.' });
+    if (!contenido.trim()) return res.status(400).json({ error: 'El contenido es obligatorio.' });
+    if (contenido.length > 2000) return res.status(400).json({ error: 'El contenido no puede superar 2000 caracteres.' });
+    try {
+        const user = await pool.query('SELECT id FROM usuarios WHERE id = $1', [destinatarioId]);
+        if (!user.rowCount) return res.status(404).json({ error: 'Usuario destinatario no encontrado.' });
+        const result = await pool.query('INSERT INTO mensajes (remitente_id, destinatario_id, contenido_cifrado, leido) VALUES ($1, $2, $3, FALSE) RETURNING id, remitente_id, destinatario_id, leido, creado_en', [req.usuario.id, destinatarioId, cifrar(contenido, 'CLAVE_MENSAJES')]);
+        return res.status(201).json({ ...result.rows[0], contenido });
+    } catch { return res.status(500).json({ error: 'No se pudo enviar el mensaje.' }); }
+});
+
+app.get('/conversaciones', autenticar, async (req, res) => {
+    try {
+        const result = await pool.query(
+            `WITH participantes AS (
+                SELECT CASE WHEN m.remitente_id = $1 THEN m.destinatario_id ELSE m.remitente_id END AS usuario_id,
+                       m.id, m.remitente_id, m.destinatario_id, m.contenido_cifrado, m.creado_en, m.leido,
+                       ROW_NUMBER() OVER (PARTITION BY CASE WHEN m.remitente_id = $1 THEN m.destinatario_id ELSE m.remitente_id END ORDER BY m.creado_en DESC, m.id DESC) AS posicion
+                FROM mensajes m WHERE m.remitente_id = $1 OR m.destinatario_id = $1
+             ), resumen AS (
+                SELECT usuario_id, MAX(creado_en) AS fecha,
+                       COUNT(*) FILTER (WHERE destinatario_id = $1 AND leido = FALSE)::int AS no_leidos
+                FROM participantes GROUP BY usuario_id
+             )
+             SELECT r.usuario_id AS id, u.nombre, r.fecha, r.no_leidos, p.contenido_cifrado AS ultimo_cifrado
+             FROM resumen r JOIN usuarios u ON u.id = r.usuario_id
+             JOIN participantes p ON p.usuario_id = r.usuario_id AND p.posicion = 1
+             ORDER BY r.fecha DESC`, [req.usuario.id]
+        );
+        return res.json(result.rows.map((row) => ({ id: row.id, nombre: row.nombre, ultimo_mensaje: descifrar(row.ultimo_cifrado, 'CLAVE_MENSAJES'), fecha: row.fecha, no_leidos: row.no_leidos })));
+    } catch { return res.status(500).json({ error: 'No se pudieron cargar las conversaciones.' }); }
+});
+
+app.get('/mensajes-no-leidos', autenticar, async (req, res) => {
+    try {
+        const result = await pool.query('SELECT COUNT(*)::int AS total FROM mensajes WHERE destinatario_id = $1 AND leido = FALSE', [req.usuario.id]);
+        return res.json({ total: result.rows[0].total });
+    } catch { return res.status(500).json({ error: 'No se pudo consultar los mensajes no leídos.' }); }
+});
+
+app.get('/mensajes/:usuarioId', autenticar, async (req, res) => {
+    const usuarioId = Number(req.params.usuarioId);
+    const pagina = req.query.pagina === undefined ? 1 : Number(req.query.pagina);
+    if (!Number.isInteger(usuarioId) || usuarioId < 1 || String(usuarioId) === String(req.usuario.id)) return res.status(400).json({ error: 'El usuario de la conversación no es válido.' });
+    if (!Number.isInteger(pagina) || pagina < 1) return res.status(400).json({ error: 'La página debe ser un entero mayor que 0.' });
+    try {
+        const user = await pool.query('SELECT id FROM usuarios WHERE id = $1', [usuarioId]);
+        if (!user.rowCount) return res.status(404).json({ error: 'Usuario no encontrado.' });
+        const total = await pool.query('SELECT COUNT(*)::int AS total FROM mensajes WHERE (remitente_id = $1 AND destinatario_id = $2) OR (remitente_id = $2 AND destinatario_id = $1)', [req.usuario.id, usuarioId]);
+        const offset = (pagina - 1) * 30;
+        const result = await pool.query('SELECT id, remitente_id, destinatario_id, contenido_cifrado, leido, creado_en FROM mensajes WHERE (remitente_id = $1 AND destinatario_id = $2) OR (remitente_id = $2 AND destinatario_id = $1) ORDER BY creado_en DESC, id DESC LIMIT 30 OFFSET $3', [req.usuario.id, usuarioId, offset]);
+        await pool.query('UPDATE mensajes SET leido = TRUE WHERE remitente_id = $1 AND destinatario_id = $2 AND leido = FALSE', [usuarioId, req.usuario.id]);
+        const cantidad = total.rows[0].total;
+        return res.json({ mensajes: result.rows.map((row) => ({ id: row.id, remitente_id: row.remitente_id, destinatario_id: row.destinatario_id, contenido: descifrar(row.contenido_cifrado, 'CLAVE_MENSAJES'), leido: row.leido || String(row.destinatario_id) === String(req.usuario.id), creado_en: row.creado_en })), pagina, por_pagina: 30, total: cantidad, total_paginas: Math.ceil(cantidad / 30) });
+    } catch { return res.status(500).json({ error: 'No se pudo cargar la conversación.' }); }
+});
+
+app.delete('/mensajes/:id', autenticar, async (req, res) => {
+    try {
+        const result = await pool.query('DELETE FROM mensajes WHERE id = $1 AND remitente_id = $2 RETURNING id', [req.params.id, req.usuario.id]);
+        if (!result.rowCount) return res.status(404).json({ error: 'Mensaje no encontrado.' });
+        return res.status(204).end();
+    } catch { return res.status(500).json({ error: 'No se pudo borrar el mensaje.' }); }
 });
 
 app.listen(3000, () => console.log('API en http://localhost:3000'));

@@ -8,6 +8,7 @@ import { MotosPage } from './pages/MotosPage'
 import { ForoPage } from './pages/ForoPage'
 import { PerfilPage } from './pages/PerfilPage'
 import { PublicacionPage } from './pages/PublicacionPage'
+import { MensajesPage } from './pages/MensajesPage'
 import { fetchConAuth } from './api/fetchConAuth'
 import './App.css'
 
@@ -17,6 +18,7 @@ function getViewFromHash() {
   if (window.location.hash === '#/app') return 'private'
   if (window.location.hash === '#/admin') return 'admin'
   if (window.location.hash === '#/motos') return 'motos'
+  if (window.location.hash.startsWith('#/mensajes')) return 'messages'
   if (window.location.hash.startsWith('#/foro')) return 'forum'
   if (window.location.hash.startsWith('#/perfil/')) return 'profile'
   if (window.location.hash.startsWith('#/publicacion/')) return 'post'
@@ -43,8 +45,10 @@ function App() {
       admin: '#/admin',
       motos: '#/motos',
       forum: '#/foro',
+      messages: '#/mensajes',
     }[nextView]
     const targetHash = nextView === 'profile' ? `#/perfil/${id}`
+      : nextView === 'messages' ? (id ? `#/mensajes/${id}` : '#/mensajes')
       : nextView === 'post' ? `#/publicacion/${id}`
         : nextHash
     if (window.location.hash !== targetHash) {
@@ -89,7 +93,7 @@ function App() {
         if (active) {
           setUsuario(restoredUser)
           setSessionReady(true)
-          const privateViews = ['motos', 'forum', 'profile', 'post']
+          const privateViews = ['motos', 'forum', 'profile', 'post', 'messages']
           navigateTo(privateViews.includes(requestedView) ? requestedView : 'private', requestedId)
         }
       } catch {
@@ -118,7 +122,7 @@ function App() {
 
   useEffect(() => {
     if (!sessionReady) return
-    if ((view === 'private' || view === 'admin' || view === 'motos' || view === 'forum' || view === 'profile' || view === 'post') && !usuario) {
+    if ((view === 'private' || view === 'admin' || view === 'motos' || view === 'forum' || view === 'profile' || view === 'post' || view === 'messages') && !usuario) {
       if (window.location.hash !== '#/login') window.location.hash = '#/login'
     } else if (view === 'admin' && usuario.rol !== 'admin') {
       if (window.location.hash !== '#/') window.location.hash = '#/'
@@ -174,8 +178,10 @@ function App() {
   }
 
   if (view === 'profile' && usuario) {
-    return <PerfilPage profileId={getRouteId()} usuario={usuario} onOpenPost={(id) => navigateTo('post', id)} {...signedInNavigation} onLogout={logout} onUnauthorized={clearSession} />
+    return <PerfilPage profileId={getRouteId()} usuario={usuario} onOpenPost={(id) => navigateTo('post', id)} onGoMessages={(id) => navigateTo('messages', id)} {...signedInNavigation} onLogout={logout} onUnauthorized={clearSession} />
   }
+
+  if (view === 'messages' && usuario) return <MensajesPage usuario={usuario} initialUserId={getRouteId()} onGoMessages={(id) => navigateTo('messages', id)} {...signedInNavigation} onLogout={logout} onUnauthorized={clearSession} />
 
   if (view === 'private' && usuario) {
     return (

@@ -11,7 +11,7 @@ async function readResponse(response, fallback) {
   return result
 }
 
-export function PerfilPage({ profileId, usuario, onGoForum, onGoProfile, onGoMyProfile, onGoMotos, onGoAccount, onGoAdmin, onOpenPost, onLogout, onUnauthorized }) {
+export function PerfilPage({ profileId, usuario, onGoForum, onGoProfile, onGoMyProfile, onGoMotos, onGoAccount, onGoAdmin, onOpenPost, onGoMessages, onLogout, onUnauthorized }) {
   const [profile, setProfile] = useState(null)
   const [feed, setFeed] = useState({ publicaciones: [], total: 0, total_paginas: 0 })
   const [page, setPage] = useState(1)
@@ -145,6 +145,7 @@ export function PerfilPage({ profileId, usuario, onGoForum, onGoProfile, onGoMyP
                   <h1 className="section-title" id="profile-name">{profile.nombre}</h1>
                   <p className="profile-description">{profile.descripcion || (isOwnProfile ? 'Aún no has agregado una descripción.' : 'Sin descripción.')}</p>
                   <p className="profile-post-count">{profile.publicaciones} publicaciones</p>
+                  {!isOwnProfile && <button className="primary-cta profile-message-cta" type="button" onClick={() => onGoMessages(profile.id)}>Enviar mensaje</button>}
                 </div>
               </div>
               {isOwnProfile && (
