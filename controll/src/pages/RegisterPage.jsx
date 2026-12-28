@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { API_URL } from '../api/fetchConAuth'
 import { AccesoVisual } from '../components/AccesoVisual'
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -68,7 +69,7 @@ export function RegisterPage({ onBackToHome, onRegistered }) {
     setIsSubmitting(true)
 
     try {
-      const response = await fetch(`${import.meta.env.VITE_API_URL}/registro`, {
+      const response = await fetch(`${API_URL}/registro`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

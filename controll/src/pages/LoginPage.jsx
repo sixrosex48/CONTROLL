@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { API_URL } from '../api/fetchConAuth'
 import { AccesoVisual } from '../components/AccesoVisual'
 
 export function LoginPage({ onBackToHome, onGoToRegister, onLoginSuccess }) {
@@ -36,7 +37,7 @@ export function LoginPage({ onBackToHome, onGoToRegister, onLoginSuccess }) {
     setIsSubmitting(true)
 
     try {
-      const response = await fetch(`${import.meta.env.VITE_API_URL}/login`, {
+      const response = await fetch(`${API_URL}/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ correo: trimmedEmail, contrasena: password }),

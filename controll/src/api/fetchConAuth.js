@@ -1,4 +1,5 @@
-const API_URL = import.meta.env.VITE_API_URL
+// Sin la barra final: así la dirección sirve escrita con o sin ella.
+export const API_URL = (import.meta.env.VITE_API_URL || '').trim().replace(/\/+$/, '')
 
 export async function fetchConAuth(path, options = {}, onUnauthorized) {
   const headers = new Headers(options.headers)
