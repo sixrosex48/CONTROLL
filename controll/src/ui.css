@@ -1,0 +1,1132 @@
+/* Lo que se repite en toda la app: botones, títulos, navegación y movimiento */
+
+/* ---------- Títulos ---------- */
+.section-title,
+.home-hero-title,
+.hero-title,
+.thread-title {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-weight: 200;
+  line-height: 1;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.section-title {
+  font-size: clamp(44px, 5vw, 64px);
+}
+
+.home-hero-title,
+.hero-title {
+  font-size: clamp(56px, 7vw, 96px);
+  line-height: 0.94;
+}
+
+.thread-title {
+  margin: var(--s-3) 0;
+  font-size: clamp(38px, 5vw, 60px);
+}
+
+.section-lead,
+.home-hero-copy,
+.hero-copy {
+  max-width: 52ch;
+  margin: var(--s-2) 0 0;
+  color: var(--ink-muted);
+  font-size: 16px;
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+.form-heading {
+  margin: 0 0 var(--s-3);
+  font-size: 22px;
+  font-weight: 600;
+}
+
+/* ---------- Vidrio: deja ver, desenfocado, lo que pasa por detrás ---------- */
+.glass {
+  background: rgb(8 7 6 / 0.5);
+  backdrop-filter: blur(18px) saturate(1.3);
+}
+
+.brand {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  transition: transform 160ms var(--ease-out);
+}
+
+.brand:active {
+  transform: scale(0.97);
+}
+
+.brand-mark {
+  transition: transform 500ms var(--ease-out);
+}
+
+/* ---------- Neblina ---------- */
+.neblina {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.neblina span {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: calc(100% + 1600px);
+  background: url('./assets/neblina.webp') 0 100% / 1600px 100% repeat-x;
+  opacity: 0.13;
+  animation: neblina 110s linear infinite paused;
+}
+
+.neblina span + span {
+  background-position: 700px 100%;
+  opacity: 0.09;
+  animation-duration: 70s;
+  animation-direction: reverse;
+}
+
+.neblina.is-visible span {
+  animation-play-state: running;
+}
+
+@keyframes neblina {
+  to { transform: translate3d(-1600px, 0, 0); }
+}
+
+/* Un poco del cielo de la portada detrás de las páginas con sesión */
+.home-page {
+  position: relative;
+  isolation: isolate;
+}
+
+.home-page::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -1;
+  height: 420px;
+  background: url('./assets/cielo.webp') center / cover;
+  opacity: 0.3;
+  mask-image: linear-gradient(205deg, #000, transparent 58%), linear-gradient(#000 30%, transparent);
+  mask-composite: intersect;
+  pointer-events: none;
+}
+
+/* ---------- Botones: principal, secundario y de texto ---------- */
+.primary-cta,
+.submit-btn,
+.secondary-btn,
+.header-login-btn,
+.profile-save-small,
+.profile-file-label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  padding: 0 20px;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    transform 160ms var(--ease-out),
+    background-position 700ms var(--ease-out),
+    background-color 160ms ease,
+    border-color 160ms ease,
+    opacity 160ms ease;
+}
+
+.primary-cta,
+.submit-btn {
+  background:
+    linear-gradient(rgb(247 134 46 / 0.6), rgb(247 134 46 / 0.6)),
+    url('./assets/cielo.webp') 30% 88% / 260% auto;
+  color: var(--ink-inverse);
+}
+
+.primary-cta {
+  height: 54px;
+  padding-inline: 32px;
+  font-size: 16px;
+}
+
+.secondary-btn,
+.header-login-btn,
+.profile-save-small,
+.profile-file-label {
+  border-color: var(--line-hover);
+  background-color: rgb(8 7 6 / 0.55);
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.primary-cta:active,
+.submit-btn:active,
+.secondary-btn:active,
+.header-login-btn:active,
+.profile-save-small:active,
+.profile-file-label:active,
+.suggestion-button:active {
+  transform: scale(0.97);
+}
+
+.submit-btn:disabled,
+.secondary-btn:disabled,
+.profile-save-small:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.login-form .submit-btn {
+  width: 100%;
+  height: 50px;
+  margin-top: var(--s-1);
+}
+
+.profile-file-label {
+  justify-self: start;
+}
+
+.profile-file-label input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+}
+
+.profile-save-small {
+  justify-self: start;
+  height: 38px;
+  padding-inline: 14px;
+  font-size: 14px;
+}
+
+.reply-form-footer .submit-btn {
+  margin-left: auto;
+}
+
+.forum-save-button {
+  justify-self: start;
+}
+
+.forum-new-button {
+  flex-shrink: 0;
+}
+
+.back-link,
+.field-toggle,
+.moto-action,
+.moto-cancel,
+.chat-profile-link,
+.load-older,
+.account-admin-link,
+.text-link,
+.landing-nav a,
+.register-login-link a,
+.register-login-link button {
+  padding: 4px 0;
+  border: 0;
+  background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-size 260ms var(--ease-out), color 160ms ease;
+}
+
+.back-link {
+  margin-bottom: var(--s-3);
+}
+
+.text-link {
+  font-size: 16px;
+}
+
+.back-link,
+.field-toggle,
+.moto-cancel,
+.moto-delete {
+  color: var(--ink-muted);
+}
+
+.register-login-link a,
+.register-login-link button,
+.text-link {
+  background-size: 100% 1px;
+}
+
+.load-older {
+  align-self: center;
+}
+
+/* ---------- Navegación con sesión ---------- */
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  border-bottom: 1px solid var(--line);
+  background: rgb(8 7 6 / 0.72);
+  backdrop-filter: blur(18px) saturate(1.3);
+}
+
+.account-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  min-height: 72px;
+}
+
+.session-nav {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+}
+
+.session-nav .account-admin-link {
+  flex-shrink: 0;
+  padding-block: 8px;
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
+.session-nav .account-admin-link.is-current {
+  background-image: linear-gradient(var(--accent), var(--accent));
+  background-size: 100% 2px;
+  color: var(--ink);
+  cursor: default;
+}
+
+.header-login-btn {
+  flex-shrink: 0;
+  height: 38px;
+  padding-inline: 14px;
+  font-size: 14px;
+}
+
+/* ---------- Formularios ---------- */
+.field-input {
+  border-radius: var(--radius);
+  font-size: 16px;
+}
+
+.field-input::placeholder {
+  color: #94897f;
+}
+
+select.field-input {
+  appearance: none;
+  padding-right: 40px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%23aba39a' stroke-width='1.5'%3E%3Cpath d='m1 1.5 5 5 5-5'/%3E%3C/svg%3E");
+  background-position: right 14px center;
+  background-size: 12px;
+  background-repeat: no-repeat;
+}
+
+textarea.field-input {
+  height: auto;
+  min-height: 110px;
+  padding-block: 12px;
+  line-height: 1.55;
+}
+
+textarea.forum-textarea {
+  min-height: 150px;
+}
+
+.forum-filter-label,
+.forum-result-count {
+  white-space: nowrap;
+}
+
+.forum-filter {
+  width: auto;
+  min-width: 200px;
+}
+
+.suggestion-button {
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--line-hover);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--ink-muted);
+  font-size: 14px;
+  cursor: pointer;
+  transition: transform 160ms var(--ease-out), border-color 160ms ease, color 160ms ease;
+}
+
+.forum-type {
+  color: var(--accent);
+  font-size: 13px;
+  text-transform: capitalize;
+}
+
+/* ---------- Entrar y registrarse ---------- */
+.login-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(400px, 1fr);
+  place-items: stretch;
+  min-height: 100svh;
+  padding: 0;
+}
+
+.acceso-visual {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--s-3);
+  overflow: hidden;
+  padding: var(--s-4) clamp(24px, 4vw, 64px) var(--s-5);
+}
+
+.acceso-foto {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 88% 50%;
+  filter: sepia(0.35) brightness(0.8);
+  mask-image: linear-gradient(90deg, #000 60%, transparent);
+}
+
+.neblina--acceso {
+  z-index: -1;
+  mask-image: linear-gradient(90deg, #000 60%, transparent);
+}
+
+.acceso-visual .hero-title {
+  max-width: 11ch;
+  font-size: clamp(52px, 5.6vw, 84px);
+}
+
+.acceso-form {
+  display: grid;
+  align-content: center;
+  padding: var(--s-6) clamp(24px, 5vw, 88px);
+}
+
+.acceso-form .form-col {
+  max-width: 420px;
+}
+
+.velocimetro {
+  position: relative;
+  align-self: center;
+  width: min(100%, 48svh, 440px);
+  margin: 0;
+  text-align: center;
+}
+
+.velocimetro svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+.velocimetro .marca {
+  stroke: rgb(245 241 236 / 0.32);
+  stroke-width: 2;
+  transition: stroke 120ms linear;
+}
+
+.velocimetro .marca--larga {
+  stroke-width: 3;
+}
+
+.velocimetro .marca.is-on {
+  stroke: var(--accent);
+}
+
+.velocimetro .marca--roja.is-on {
+  stroke: #ff4a26;
+}
+
+.velocimetro-hex {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 15;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.velocimetro-aguja {
+  transform-origin: 200px 200px;
+  transform: rotate(-128deg);
+}
+
+.velocimetro-aguja path {
+  fill: var(--ink);
+}
+
+.velocimetro-eje {
+  fill: var(--bg);
+  stroke: var(--accent);
+  stroke-width: 11;
+}
+
+.velocimetro-lectura {
+  position: absolute;
+  inset: 72% 0 auto;
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: 14px;
+}
+
+.velocimetro-lectura strong {
+  display: block;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 60px;
+  font-weight: 200;
+  line-height: 0.9;
+}
+
+.velocimetro-mensaje {
+  margin: 4px 0 0;
+  font-size: 16px;
+}
+
+.velocimetro.is-acelerando svg {
+  animation: vibrar 90ms linear infinite;
+}
+
+@keyframes vibrar {
+  25% { transform: translate(1px, -1px); }
+  75% { transform: translate(-1px, 1px); }
+}
+
+/* ---------- Mi cuenta ---------- */
+.account-links {
+  width: 100%;
+  margin: var(--s-6) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.account-links button {
+  display: grid;
+  grid-template-columns: minmax(180px, 320px) 1fr;
+  align-items: baseline;
+  gap: var(--s-1) var(--s-3);
+  width: 100%;
+  padding: 18px 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.account-links strong {
+  font-family: var(--font-display);
+  font-size: 36px;
+  font-weight: 300;
+  line-height: 1.1;
+  transition: transform 260ms var(--ease-out), color 160ms ease;
+}
+
+.account-links span {
+  color: var(--ink-muted);
+}
+
+/* ---------- Mis motos: acciones ---------- */
+.moto-specs {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.moto-row-actions {
+  flex-shrink: 0;
+  align-items: center;
+}
+
+.moto-form-actions .submit-btn {
+  flex: 1;
+}
+
+/* ---------- Gastos ---------- */
+.cuentas-main {
+  padding-block: var(--s-6) var(--s-12);
+}
+
+.cuentas-titulo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--s-2) var(--s-4);
+}
+
+.elegir-moto {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px var(--s-3);
+}
+
+.elegir-moto button {
+  padding: 8px 0;
+  border: 0;
+  background: linear-gradient(var(--accent), var(--accent)) 0 100% / 0 2px no-repeat;
+  color: var(--ink-muted);
+  cursor: pointer;
+  transition: background-size 300ms var(--ease-out), color 160ms ease;
+}
+
+.elegir-moto button[aria-pressed='true'] {
+  background-size: 100% 2px;
+  color: var(--ink);
+}
+
+.tablero {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--s-4) var(--s-8);
+  min-height: 300px;
+  margin-top: var(--s-3);
+  padding-block: var(--s-4);
+  border-bottom: 1px solid var(--line-hover);
+}
+
+.foto-moto-fondo {
+  position: absolute;
+  inset: 0 0 0 auto;
+  z-index: -1;
+  width: 72%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.62;
+  mask-image: linear-gradient(90deg, transparent, #000 45%, #000 80%, transparent), linear-gradient(transparent, #000 18%, #000 55%, transparent);
+  mask-composite: intersect;
+  animation: page-in 600ms ease;
+}
+
+.tablero-cifra {
+  max-width: 620px;
+}
+
+.tablero-cifra p {
+  margin: 0;
+  color: var(--ink);
+  font-size: 18px;
+}
+
+.tablero-cifra strong {
+  display: block;
+  color: var(--accent);
+  font-family: var(--font-display);
+  font-size: clamp(110px, 15vw, 190px);
+  font-weight: 200;
+  line-height: 0.84;
+}
+
+.tablero-cifra .tablero-cambio {
+  margin-top: var(--s-2);
+  color: var(--ink);
+  font-size: 15px;
+  transition: opacity 400ms var(--ease-out), filter 400ms var(--ease-out);
+
+  @starting-style {
+    opacity: 0;
+    filter: blur(8px);
+  }
+}
+
+.tablero-cifra .tablero-falta {
+  color: var(--ink-muted);
+}
+
+.tablero-totales {
+  display: flex;
+  gap: var(--s-4);
+  margin: 0;
+  text-shadow: 0 1px 12px rgb(8 7 6 / 0.9);
+}
+
+.tablero-totales dt {
+  color: var(--ink);
+  font-size: 14px;
+}
+
+.tablero-totales dd {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 44px;
+  font-weight: 300;
+  line-height: 1.05;
+}
+
+.cuentas-main > .form-error {
+  margin-top: var(--s-3);
+}
+
+.grupo {
+  margin-top: var(--s-6);
+}
+
+.grupo-titulo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+}
+
+.grupo-titulo h2,
+.cuentas-sin-moto h2 {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 600;
+}
+
+.gastos {
+  margin: var(--s-1) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gasto {
+  transition: opacity 300ms var(--ease-out);
+
+  @starting-style {
+    opacity: 0;
+  }
+}
+
+.gasto-fila {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 130px;
+  align-items: center;
+  gap: var(--s-4);
+  padding-block: 16px;
+}
+
+.gasto-fila h3 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 500;
+}
+
+.gasto-fila p {
+  margin: 2px 0 0;
+  color: var(--ink-muted);
+  font-size: 14px;
+}
+
+.gasto-fila .is-urgente {
+  color: var(--accent);
+}
+
+.gasto-km strong {
+  margin-right: 2px;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 34px;
+  font-weight: 300;
+  line-height: 1;
+}
+
+.gasto-fila > .moto-action {
+  justify-self: end;
+}
+
+.gasto-barra {
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  background: var(--line);
+}
+
+.gasto-barra::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--accent);
+  transform: scaleX(var(--parte));
+  transform-origin: left;
+  transition: transform 700ms var(--ease-out);
+}
+
+.gasto-form {
+  margin-top: var(--s-2);
+  padding-block: var(--s-1) var(--s-3);
+  transition: opacity 260ms var(--ease-out), transform 260ms var(--ease-out);
+
+  @starting-style {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+}
+
+.gasto-form .suggestion-list {
+  margin-bottom: var(--s-2);
+}
+
+.suggestion-button.is-on {
+  border-color: var(--accent);
+  color: var(--ink);
+}
+
+.gasto-campos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--s-2);
+  max-width: 860px;
+}
+
+.gasto-form-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-1) var(--s-3);
+  margin-top: var(--s-2);
+}
+
+.gastos-vacio,
+.cuentas-sin-moto p {
+  max-width: 56ch;
+  margin: var(--s-2) 0 0;
+  color: var(--ink-muted);
+}
+
+.cuentas-sin-moto {
+  margin-top: var(--s-6);
+}
+
+.cuentas-sin-moto .primary-cta {
+  margin-top: var(--s-3);
+}
+
+.moto-field-help {
+  color: var(--ink-muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+/* ---------- Foto de la moto ---------- */
+.moto-row {
+  display: grid;
+  grid-template-columns: 210px minmax(0, 1fr);
+  gap: var(--s-3);
+}
+
+.foto-moto {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border: 1px solid var(--line-hover);
+  border-radius: var(--radius);
+  background: var(--surface);
+  cursor: pointer;
+  transition: border-color 160ms ease, opacity 200ms ease;
+}
+
+.foto-moto img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.foto-moto input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+}
+
+.foto-moto-texto {
+  position: relative;
+  font-size: 14px;
+}
+
+.foto-moto.has-foto .foto-moto-texto {
+  align-self: end;
+  width: 100%;
+  padding: 20px 12px 8px;
+  background: linear-gradient(transparent, rgb(8 7 6 / 0.85));
+}
+
+.foto-moto.is-saving {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.foto-moto:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* ---------- Modo administrador ---------- */
+.admin-salida {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+}
+
+.admin-salida p {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: 14px;
+}
+
+.admin-buscar {
+  width: min(320px, 100%);
+}
+
+/* ---------- Movimiento: solo cuando algo aparece por una acción ---------- */
+.forum-create-form,
+.thread-edit-form,
+.form-error,
+.chat-bubble {
+  transition: opacity 240ms var(--ease-out), transform 240ms var(--ease-out);
+
+  @starting-style {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+.chat-bubble {
+  @starting-style {
+    transform: translateY(8px);
+  }
+}
+
+::view-transition-old(root) {
+  animation: pagina-sale 160ms ease both;
+}
+
+::view-transition-new(root) {
+  animation: pagina-entra 420ms var(--ease-out) both;
+}
+
+@keyframes pagina-sale {
+  to {
+    opacity: 0;
+    filter: blur(6px);
+  }
+}
+
+@keyframes pagina-entra {
+  from {
+    opacity: 0;
+    filter: blur(10px);
+  }
+}
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---------- Hover solo con mouse ---------- */
+@media (hover: hover) and (pointer: fine) {
+  .primary-cta:hover,
+  .submit-btn:hover:not(:disabled) {
+    background-position: 0 0, 85% 70%;
+  }
+
+  .brand:hover .brand-mark {
+    transform: rotate(60deg);
+  }
+
+  .secondary-btn:hover:not(:disabled),
+  .header-login-btn:hover,
+  .profile-save-small:hover:not(:disabled),
+  .profile-file-label:hover,
+  .suggestion-button:hover,
+  .foto-moto:hover {
+    border-color: var(--accent);
+    color: var(--ink);
+  }
+
+  .back-link:hover,
+  .field-toggle:hover,
+  .moto-action:hover,
+  .moto-cancel:hover,
+  .chat-profile-link:hover,
+  .load-older:hover,
+  .account-admin-link:hover,
+  .landing-nav a:hover {
+    background-size: 100% 1px;
+    color: var(--ink);
+  }
+
+  .text-link:hover,
+  .register-login-link a:hover,
+  .register-login-link button:hover {
+    color: var(--accent);
+  }
+
+  .moto-delete:hover {
+    color: var(--error);
+  }
+
+  .account-links button:hover strong {
+    color: var(--accent);
+    transform: translateX(8px);
+  }
+}
+
+/* ---------- Foco de teclado ---------- */
+:is(button, a, .profile-file-label:focus-within):focus-visible,
+.profile-file-label:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+@media (max-width: 1040px) {
+  .account-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    padding-top: var(--s-2);
+  }
+
+  .session-nav {
+    margin-inline: calc(-1 * var(--s-3));
+    padding: 6px var(--s-3) 10px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+}
+
+@media (max-width: 960px) {
+  .login-page {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+  }
+
+  .acceso-visual {
+    gap: var(--s-2);
+    padding: 20px var(--s-3) var(--s-2);
+  }
+
+  .acceso-visual .hero-title {
+    display: none;
+  }
+
+  .velocimetro {
+    width: min(62vw, 270px);
+  }
+
+  .velocimetro-lectura strong {
+    font-size: 42px;
+  }
+
+  .acceso-foto,
+  .neblina--acceso {
+    mask-image: linear-gradient(#000 60%, transparent);
+  }
+
+  .acceso-form {
+    justify-items: center;
+    padding: var(--s-3) var(--s-3) var(--s-6);
+  }
+
+  .tablero {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .foto-moto-fondo {
+    width: 100%;
+    height: 62%;
+    inset: 0;
+  }
+
+  .moto-row {
+    grid-template-columns: 150px minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .moto-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .gasto-fila {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px var(--s-2);
+  }
+
+  .gasto-fila > .moto-action {
+    justify-self: start;
+  }
+
+  .gasto-km {
+    grid-row: span 2;
+  }
+
+  .tablero-totales {
+    gap: var(--s-3);
+  }
+
+  .tablero-totales dd {
+    font-size: 34px;
+  }
+
+  .account-header:has(.admin-salida) {
+    flex-direction: row;
+    align-items: center;
+    padding-block: 10px;
+  }
+
+  .account-header .brand-name {
+    font-size: 14px;
+  }
+
+  .admin-salida p {
+    display: none;
+  }
+
+  .moto-specs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .account-links button {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .forum-new-button {
+    width: 100%;
+  }
+
+  .primary-cta {
+    flex: 1 0 auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

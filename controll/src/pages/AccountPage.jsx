@@ -1,7 +1,7 @@
 import { BrandMark } from '../components/BrandMark'
 import { SessionNav } from '../components/SessionNav'
 
-export function AccountPage({ usuario, onGoToAdmin, onGoToMotos, onGoToForum, onGoToProfile, onLogout }) {
+export function AccountPage({ usuario, onGoToAdmin, onGoToExpenses, onGoToMotos, onGoToForum, onGoToProfile, onLogout }) {
   return (
     <div className="home-page">
       <header className="site-header">
@@ -13,11 +13,18 @@ export function AccountPage({ usuario, onGoToAdmin, onGoToMotos, onGoToForum, on
 
       <main className="container account-main">
         <h1 className="home-hero-title">
-          Hola, <span className="hero-title-accent">{usuario.nombre}</span>
+          Hola, {usuario.nombre}
         </h1>
         <p className="home-hero-copy">
           Iniciaste sesión con {usuario.correo}.
         </p>
+        <ul className="account-links">
+          <li><button type="button" onClick={onGoToExpenses}><strong>Gastos</strong><span>Mira cuánto te cuesta cada kilómetro y actualiza tus precios.</span></button></li>
+          <li><button type="button" onClick={onGoToMotos}><strong>Mis motos</strong><span>Sus datos y sus fotos.</span></button></li>
+          <li><button type="button" onClick={onGoToForum}><strong>Foro</strong><span>Rodadas, ventas y preguntas de otros motociclistas.</span></button></li>
+          <li><button type="button" onClick={() => { window.location.hash = '#/mensajes' }}><strong>Mensajes</strong><span>Tus conversaciones con otras personas.</span></button></li>
+          <li><button type="button" onClick={onGoToProfile}><strong>Mi perfil</strong><span>Tu foto, tu descripción y lo que has publicado.</span></button></li>
+        </ul>
       </main>
     </div>
   )

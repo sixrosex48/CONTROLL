@@ -1,255 +1,352 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { BrandMark } from '../components/BrandMark'
-import { fetchConAuth } from '../api/fetchConAuth'
+import { FotoMoto } from '../components/FotoMoto'
+import { Numero } from '../components/Numero'
 import { SessionNav } from '../components/SessionNav'
+import { fetchConAuth } from '../api/fetchConAuth'
 
-const SUGGESTIONS = ['Aceite', 'Filtro de aceite', 'Llanta delantera', 'Llanta trasera', 'Pastillas', 'Kit de arrastre', 'Bujía', 'Batería', 'Mantenimiento']
-const EMPTY_PART = { nombre: '', precio: '', vida_util_km: '' }
-const EMPTY_FIXED = { nombre: '', valor_anual: '', fecha_vencimiento: '' }
-const formatMoney = (value) => value == null ? '—' : `$${Number(value).toLocaleString('es-CO', { maximumFractionDigits: 2 })}`
-const formatNumber = (value) => value == null ? '—' : Number(value).toLocaleString('es-CO', { maximumFractionDigits: 2 })
+const SUGERENCIAS = ['Aceite', 'Filtro de aceite', 'Llanta delantera', 'Llanta trasera', 'Pastillas', 'Kit de arrastre', 'Bujía', 'Batería', 'Mantenimiento']
+const dinero = (value) => (value == null ? '—' : `$${Math.round(Number(value)).toLocaleString('es-CO')}`)
+const numero = (value) => Number(value).toLocaleString('es-CO', { maximumFractionDigits: 1 })
+const soloFecha = (value) => String(value).slice(0, 10)
 
-async function apiRequest(path, options, onUnauthorized) {
-  const response = await fetchConAuth(path, options, onUnauthorized)
-  const result = await response.json().catch(() => null)
-  if (!response.ok) throw new Error(result?.error || 'No se pudo completar la solicitud.')
-  return result
+function vencimiento(value) {
+  const fecha = new Date(`${soloFecha(value)}T00:00:00`)
+  const hoy = new Date()
+  hoy.setHours(0, 0, 0, 0)
+  const dias = Math.round((fecha - hoy) / 86400000)
+  if (dias < 0) return { texto: dias === -1 ? 'venció ayer' : `venció hace ${-dias} días`, urgente: true }
+  if (dias === 0) return { texto: 'vence hoy', urgente: true }
+  if (dias <= 30) return { texto: dias === 1 ? 'vence mañana' : `vence en ${dias} días`, urgente: true }
+  return { texto: `vence el ${fecha.toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' })}`, urgente: false }
 }
 
-export function GastosMotoPage({ moto, onBack, onLogout, onUnauthorized, onGoForum, onGoMyProfile, onGoMotos, onGoAccount, onGoAdmin }) {
-  const [repuestos, setRepuestos] = useState([])
-  const [gastosFijos, setGastosFijos] = useState([])
-  const [informe, setInforme] = useState(null)
-  const [partForm, setPartForm] = useState(EMPTY_PART)
-  const [fixedForm, setFixedForm] = useState(EMPTY_FIXED)
-  const [editingPart, setEditingPart] = useState(null)
-  const [editingFixed, setEditingFixed] = useState(null)
-  const [error, setError] = useState('')
-  const [isLoading, setIsLoading] = useState(true)
-  const [isSaving, setIsSaving] = useState(false)
+const CAMPOS = {
+  gasolina: [
+    { name: 'precio_galon', label: 'Nuevo precio del galón', min: 0.01, step: 'any' },
+    { name: 'km_por_galon', label: 'Kilómetros que rinde', min: 0.01, max: 400, step: 'any' },
+  ],
+  repuesto: [
+    { name: 'nombre', label: 'Repuesto', type: 'text', maxLength: 80 },
+    { name: 'precio', label: '¿Cuánto te costó?', min: 0.01, step: 'any' },
+    { name: 'vida_util_km', label: '¿Cada cuántos km se cambia?', min: 1, step: 1 },
+  ],
+  fijo: [
+    { name: 'nombre', label: 'Gasto', type: 'text', maxLength: 80 },
+    { name: 'valor_anual', label: '¿Cuánto pagas al año?', min: 0.01, step: 'any' },
+    { name: 'fecha_vencimiento', label: '¿Cuándo vence?', type: 'date' },
+  ],
+}
 
-  const loadData = useCallback(async (activeCheck = () => true) => {
-    try {
-      const [parts, fixed, report] = await Promise.all([
-        apiRequest(`/motos/${moto.id}/repuestos`, {}, onUnauthorized),
-        apiRequest(`/motos/${moto.id}/gastos-fijos`, {}, onUnauthorized),
-        apiRequest(`/motos/${moto.id}/informe`, {}, onUnauthorized),
-      ])
-      if (!activeCheck()) return
-      setRepuestos(parts)
-      setGastosFijos(fixed)
-      setInforme(report)
-      setError('')
-    } catch (requestError) {
-      if (activeCheck()) setError(requestError.message)
-    } finally {
-      if (activeCheck()) setIsLoading(false)
-    }
-  }, [moto.id, onUnauthorized])
+// El primer campo que casi siempre cambia es el precio: ahí empieza el cursor.
+const FOCO = { gasolina: 'precio_galon', repuesto: 'precio', fijo: 'valor_anual' }
+
+function Formulario({ tipo, inicial, guardando, textoGuardar, onGuardar, onCancelar, onBorrar, sugerencias }) {
+  const [form, setForm] = useState(inicial)
+  const formRef = useRef(null)
+  const nuevo = !onBorrar && tipo !== 'gasolina'
+
+  useEffect(() => {
+    const input = formRef.current.elements[nuevo ? 'nombre' : FOCO[tipo]]
+    input?.focus({ preventScroll: true })
+    if (!nuevo) input?.select?.()
+  }, [nuevo, tipo])
+
+  return (
+    <form ref={formRef} className="gasto-form" onSubmit={(event) => { event.preventDefault(); onGuardar(form) }}>
+      {sugerencias && (
+        <div className="suggestion-list" aria-label="Sugerencias">
+          {sugerencias.map((nombre) => (
+            <button
+              key={nombre} type="button"
+              className={`suggestion-button${form.nombre === nombre ? ' is-on' : ''}`}
+              onClick={() => { setForm({ ...form, nombre }); formRef.current.elements.precio.focus() }}
+            >
+              {nombre}
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="gasto-campos">
+        {CAMPOS[tipo].map(({ name, label, type = 'number', ...rest }) => (
+          <label className="field" key={name}>
+            <span className="field-label">{label}</span>
+            <input
+              className="field-input" name={name} type={type} required value={form[name]} {...rest}
+              onChange={(event) => setForm({ ...form, [name]: event.target.value })}
+            />
+          </label>
+        ))}
+      </div>
+      <div className="gasto-form-acciones">
+        <button className="submit-btn" type="submit" disabled={guardando}>{guardando ? 'Guardando…' : textoGuardar}</button>
+        <button className="moto-cancel" type="button" onClick={onCancelar}>Cancelar</button>
+        {onBorrar && <button className="moto-action moto-delete" type="button" onClick={onBorrar}>Borrar</button>}
+      </div>
+    </form>
+  )
+}
+
+function Fila({ nombre, detalle, urgente, porKm, total, abierta, onAbrir, textoBoton, children }) {
+  const parte = Number(total) > 0 ? Math.min(1, Number(porKm) / Number(total)) : 0
+  return (
+    <li className={`gasto${abierta ? ' is-abierta' : ''}`}>
+      <div className="gasto-fila">
+        <div>
+          <h3>{nombre}</h3>
+          <p className={urgente ? 'is-urgente' : undefined}>{detalle}</p>
+        </div>
+        <p className="gasto-km"><strong>{porKm == null ? '—' : <Numero value={porKm} />}</strong> por km</p>
+        <button type="button" className="moto-action" aria-expanded={abierta} onClick={onAbrir}>{textoBoton}</button>
+        <span className="gasto-barra" style={{ '--parte': parte }} aria-hidden="true" />
+      </div>
+      {abierta && children}
+    </li>
+  )
+}
+
+function Cuentas({ moto, onMotoChange, onUnauthorized }) {
+  const [repuestos, setRepuestos] = useState([])
+  const [fijos, setFijos] = useState([])
+  const [informe, setInforme] = useState(null)
+  const [abierto, setAbierto] = useState(null)
+  const [cambio, setCambio] = useState(null)
+  const [error, setError] = useState('')
+  const [cargando, setCargando] = useState(true)
+  const [guardando, setGuardando] = useState(false)
+
+  const pedir = useCallback(async (path, options = {}) => {
+    const response = await fetchConAuth(path, options.body
+      ? { ...options, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(options.body) }
+      : options, onUnauthorized)
+    const result = await response.json().catch(() => null)
+    if (!response.ok) throw new Error(result?.error || 'No se pudo completar la solicitud.')
+    return result
+  }, [onUnauthorized])
+
+  const cargar = useCallback(async () => {
+    const [parts, fixed, report] = await Promise.all([
+      pedir(`/motos/${moto.id}/repuestos`),
+      pedir(`/motos/${moto.id}/gastos-fijos`),
+      pedir(`/motos/${moto.id}/informe`),
+    ])
+    return { parts, fixed, report }
+  }, [moto.id, pedir])
+
+  const mostrar = ({ parts, fixed, report }) => {
+    setRepuestos(parts)
+    setFijos(fixed)
+    setInforme(report)
+  }
 
   useEffect(() => {
     let active = true
-    const timer = window.setTimeout(() => loadData(() => active), 0)
-    return () => {
-      active = false
-      window.clearTimeout(timer)
-    }
-  }, [loadData])
+    cargar()
+      .then((data) => { if (active) mostrar(data) })
+      .catch((requestError) => { if (active) setError(requestError.message) })
+      .finally(() => { if (active) setCargando(false) })
+    return () => { active = false }
+  }, [cargar])
 
-  async function savePart(event) {
-    event.preventDefault()
+  async function guardar(accion, nombre) {
     setError('')
-    setIsSaving(true)
+    setGuardando(true)
+    const antes = informe?.costo_por_km
     try {
-      await apiRequest(editingPart ? `/repuestos/${editingPart}` : `/motos/${moto.id}/repuestos`, {
-        method: editingPart ? 'PUT' : 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(partForm),
-      }, onUnauthorized)
-      setPartForm(EMPTY_PART)
-      setEditingPart(null)
-      await loadData()
+      await accion()
+      const data = await cargar()
+      mostrar(data)
+      setAbierto(null)
+      // Sube a la cifra grande para que se vea cómo cambia.
+      window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+      const ahora = data.report?.costo_por_km
+      if (antes != null && ahora != null) {
+        const diferencia = Math.round(ahora) - Math.round(antes)
+        setCambio((previo) => ({ id: (previo?.id || 0) + 1, nombre, antes, diferencia }))
+      }
     } catch (requestError) {
       setError(requestError.message)
     } finally {
-      setIsSaving(false)
+      setGuardando(false)
     }
   }
 
-  async function saveFixed(event) {
-    event.preventDefault()
-    setError('')
-    setIsSaving(true)
-    try {
-      await apiRequest(editingFixed ? `/gastos-fijos/${editingFixed}` : `/motos/${moto.id}/gastos-fijos`, {
-        method: editingFixed ? 'PUT' : 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(fixedForm),
-      }, onUnauthorized)
-      setFixedForm(EMPTY_FIXED)
-      setEditingFixed(null)
-      await loadData()
-    } catch (requestError) {
-      setError(requestError.message)
-    } finally {
-      setIsSaving(false)
-    }
+  const abrir = (id) => { setError(''); setAbierto((actual) => (actual === id ? null : id)) }
+  const porKmDe = (lista, id) => informe?.[lista]?.find((item) => item.id === id)?.por_km
+  const total = informe?.costo_por_km
+  const comunes = { guardando, onCancelar: () => setAbierto(null) }
+
+  function borrar(path, nombre) {
+    if (!window.confirm(`¿Quieres borrar ${nombre}?`)) return
+    guardar(() => pedir(path, { method: 'DELETE' }), nombre)
   }
 
-  async function deleteItem(path, label) {
-    if (!window.confirm(`¿Quieres borrar ${label}?`)) return
-    setError('')
-    try {
-      await apiRequest(path, { method: 'DELETE' }, onUnauthorized)
-      await loadData()
-    } catch (requestError) {
-      setError(requestError.message)
+  return (
+    <>
+      <section className="tablero" aria-label="Costo por kilómetro">
+        <FotoMoto moto={moto} onUnauthorized={onUnauthorized} />
+        <div className="tablero-cifra">
+          {total != null
+            ? <p><strong><Numero value={total} /></strong> te cuesta cada kilómetro</p>
+            : <p className="tablero-falta">{cargando ? 'Calculando…' : `Falta: ${informe?.faltantes?.join(', ') || 'datos de la moto'}.`}</p>}
+          {cambio && (
+            <p className="tablero-cambio" role="status" key={cambio.id}>
+              {cambio.diferencia === 0
+                ? `${cambio.nombre}: el kilómetro te sigue costando lo mismo.`
+                : `${cambio.nombre}: ahora pagas ${dinero(Math.abs(cambio.diferencia))} ${cambio.diferencia > 0 ? 'más' : 'menos'} por kilómetro. Antes eran ${dinero(cambio.antes)}.`}
+            </p>
+          )}
+        </div>
+        {total != null && (
+          <dl className="tablero-totales">
+            <div><dt>Al día</dt><dd><Numero value={informe.gasto_diario} /></dd></div>
+            <div><dt>Al mes</dt><dd><Numero value={informe.gasto_mensual} /></dd></div>
+            <div><dt>Al año</dt><dd><Numero value={informe.gasto_anual} /></dd></div>
+          </dl>
+        )}
+      </section>
+
+      {error && <p className="form-error" role="alert">{error}</p>}
+
+      <section className="grupo" aria-labelledby="rodando">
+        <div className="grupo-titulo">
+          <h2 id="rodando">Lo que gastas rodando</h2>
+          <button type="button" className="secondary-btn" aria-expanded={abierto === 'nuevo-repuesto'} onClick={() => abrir('nuevo-repuesto')}>Agregar repuesto</button>
+        </div>
+        {abierto === 'nuevo-repuesto' && (
+          <Formulario
+            tipo="repuesto" inicial={{ nombre: '', precio: '', vida_util_km: '' }} textoGuardar="Agregar repuesto" {...comunes}
+            sugerencias={SUGERENCIAS.filter((nombre) => !repuestos.some((item) => item.nombre === nombre))}
+            onGuardar={(form) => guardar(() => pedir(`/motos/${moto.id}/repuestos`, { method: 'POST', body: form }), form.nombre)}
+          />
+        )}
+        <ul className="gastos">
+          <Fila
+            nombre="Gasolina" detalle={`${dinero(moto.precio_galon)} el galón, rinde ${numero(moto.km_por_galon)} km`}
+            porKm={informe?.gasolina_por_km} total={total}
+            abierta={abierto === 'gasolina'} onAbrir={() => abrir('gasolina')} textoBoton="Nuevo precio"
+          >
+            <Formulario
+              tipo="gasolina" textoGuardar="Actualizar" {...comunes}
+              inicial={{ precio_galon: Number(moto.precio_galon), km_por_galon: Number(moto.km_por_galon) }}
+              onGuardar={(form) => guardar(async () => {
+                onMotoChange(await pedir(`/motos/${moto.id}`, { method: 'PUT', body: { ...moto, ...form } }))
+              }, 'Gasolina')}
+            />
+          </Fila>
+          {repuestos.map((item) => (
+            <Fila
+              key={item.id} nombre={item.nombre} detalle={`${dinero(item.precio)}, dura ${numero(item.vida_util_km)} km`}
+              porKm={porKmDe('repuestos', item.id)} total={total}
+              abierta={abierto === `r${item.id}`} onAbrir={() => abrir(`r${item.id}`)} textoBoton="Nuevo precio"
+            >
+              <Formulario
+                tipo="repuesto" textoGuardar="Actualizar" {...comunes}
+                inicial={{ nombre: item.nombre, precio: Number(item.precio), vida_util_km: item.vida_util_km }}
+                onGuardar={(form) => guardar(() => pedir(`/repuestos/${item.id}`, { method: 'PUT', body: form }), form.nombre)}
+                onBorrar={() => borrar(`/repuestos/${item.id}`, item.nombre)}
+              />
+            </Fila>
+          ))}
+        </ul>
+        {!cargando && repuestos.length === 0 && <p className="gastos-vacio">Todavía solo cuentas la gasolina. Agrega el aceite o las llantas para ver lo que de verdad te cuesta.</p>}
+      </section>
+
+      <section className="grupo" aria-labelledby="anual">
+        <div className="grupo-titulo">
+          <h2 id="anual">Lo que pagas una vez al año</h2>
+          <button type="button" className="secondary-btn" aria-expanded={abierto === 'nuevo-fijo'} onClick={() => abrir('nuevo-fijo')}>Agregar pago anual</button>
+        </div>
+        {abierto === 'nuevo-fijo' && (
+          <Formulario
+            tipo="fijo" inicial={{ nombre: '', valor_anual: '', fecha_vencimiento: '' }} textoGuardar="Agregar pago" {...comunes}
+            onGuardar={(form) => guardar(() => pedir(`/motos/${moto.id}/gastos-fijos`, { method: 'POST', body: form }), form.nombre)}
+          />
+        )}
+        <ul className="gastos">
+          {fijos.map((item) => {
+            const vence = vencimiento(item.fecha_vencimiento)
+            return (
+              <Fila
+                key={item.id} nombre={item.nombre} detalle={`${dinero(item.valor_anual)}, ${vence.texto}`} urgente={vence.urgente}
+                porKm={porKmDe('gastos_fijos', item.id)} total={total}
+                abierta={abierto === `f${item.id}`} onAbrir={() => abrir(`f${item.id}`)} textoBoton="Lo renové"
+              >
+                <Formulario
+                  tipo="fijo" textoGuardar="Actualizar" {...comunes}
+                  inicial={{ nombre: item.nombre, valor_anual: Number(item.valor_anual), fecha_vencimiento: soloFecha(item.fecha_vencimiento) }}
+                  onGuardar={(form) => guardar(() => pedir(`/gastos-fijos/${item.id}`, { method: 'PUT', body: form }), form.nombre)}
+                  onBorrar={() => borrar(`/gastos-fijos/${item.id}`, item.nombre)}
+                />
+              </Fila>
+            )
+          })}
+        </ul>
+        {!cargando && fijos.length === 0 && <p className="gastos-vacio">Agrega el SOAT, la tecnomecánica o el impuesto.</p>}
+      </section>
+    </>
+  )
+}
+
+export function GastosMotoPage({ motoId, onSelectMoto, onLogout, onUnauthorized, onGoForum, onGoMyProfile, onGoMotos, onGoAccount, onGoAdmin }) {
+  const [motos, setMotos] = useState(null)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    let active = true
+    async function load() {
+      try {
+        const response = await fetchConAuth('/motos', {}, onUnauthorized)
+        const result = await response.json().catch(() => null)
+        if (!response.ok) throw new Error(result?.error || 'No se pudieron cargar tus motos.')
+        if (active) setMotos(result)
+      } catch (requestError) {
+        if (active) setError(requestError.message)
+      }
     }
-  }
+    load()
+    return () => { active = false }
+  }, [onUnauthorized])
+
+  const moto = motos?.find((item) => String(item.id) === String(motoId)) || motos?.[0]
 
   return (
     <div className="home-page">
       <header className="site-header">
         <div className="container account-header">
           <BrandMark />
-          <div className="account-actions">
-            <SessionNav active="motos" onGoForum={onGoForum} onGoProfile={onGoMyProfile} onGoMotos={onGoMotos || onBack} onGoAccount={onGoAccount || onBack} onGoAdmin={onGoAdmin} onLogout={onLogout} />
-            <button type="button" className="account-admin-link" onClick={onBack}>Volver a mis motos</button>
-          </div>
+          <SessionNav active="expenses" onGoForum={onGoForum} onGoProfile={onGoMyProfile} onGoMotos={onGoMotos} onGoAccount={onGoAccount} onGoAdmin={onGoAdmin} onLogout={onLogout} />
         </div>
       </header>
-
-      <main className="container expenses-main">
-        <div className="expenses-heading">
-          <div>
-            <p className="expenses-bike-name">{moto.marca} {moto.modelo}{moto.anio ? ` · ${moto.anio}` : ''}</p>
-            <h1 className="section-title">Gastos de mi moto</h1>
-          </div>
-        </div>
-        {error && <p className="form-error expenses-error" role="alert">{error}</p>}
-        {isLoading && <p className="section-lead" role="status">Cargando gastos e informe…</p>}
-
-        <section className="expense-section" aria-labelledby="parts-heading">
-          <div className="expense-section-heading">
-            <div>
-              <h2 id="parts-heading">Repuestos</h2>
-              <p>Registra lo que cambias y cada cuántos kilómetros.</p>
-            </div>
-            <span>{repuestos.length} de 30</span>
-          </div>
-          <div className="suggestion-list" aria-label="Sugerencias de repuestos">
-            {SUGGESTIONS.map((name) => (
-              <button className="suggestion-button" type="button" key={name} onClick={() => { setPartForm((current) => ({ ...current, nombre: name })); document.getElementById('part-price')?.focus() }}>
-                {name}
-              </button>
-            ))}
-          </div>
-          <form className="expense-form" onSubmit={savePart}>
-            <label className="field">
-              <span className="field-label">Nombre del repuesto</span>
-              <input className="field-input" required maxLength={80} value={partForm.nombre} onChange={(event) => setPartForm({ ...partForm, nombre: event.target.value })} placeholder="Por ejemplo, aceite" />
-              <span className="expense-help">Elige una sugerencia o escribe otro repuesto.</span>
-            </label>
-            <label className="field">
-              <span className="field-label">Precio</span>
-              <input id="part-price" className="field-input" type="number" min="0.01" step="any" required value={partForm.precio} onChange={(event) => setPartForm({ ...partForm, precio: event.target.value })} placeholder="17000" />
-              <span className="expense-help">Cuánto pagas al comprarlo, en pesos.</span>
-            </label>
-            <label className="field">
-              <span className="field-label">Cada cuántos km se cambia</span>
-              <input className="field-input" type="number" min="1" step="1" required value={partForm.vida_util_km} onChange={(event) => setPartForm({ ...partForm, vida_util_km: event.target.value })} placeholder="3000" />
-              <span className="expense-help">Kilómetros que dura antes del próximo cambio.</span>
-            </label>
-            <div className="expense-form-actions">
-              <button className="submit-btn" type="submit" disabled={isSaving}>{isSaving ? 'Guardando…' : editingPart ? 'Guardar cambios' : 'Agregar repuesto'}</button>
-              {editingPart && <button className="moto-cancel" type="button" onClick={() => { setEditingPart(null); setPartForm(EMPTY_PART) }}>Cancelar</button>}
-            </div>
-          </form>
-          <div className="expense-list">
-            {repuestos.map((item) => (
-              <article className="expense-row" key={item.id}>
-                <div><h3>{item.nombre}</h3><p>{formatMoney(item.precio)} · cada {formatNumber(item.vida_util_km)} km</p></div>
-                <div className="moto-row-actions">
-                  <button className="moto-action" type="button" onClick={() => { setEditingPart(item.id); setPartForm({ nombre: item.nombre, precio: item.precio, vida_util_km: item.vida_util_km }) }}>Editar</button>
-                  <button className="moto-action moto-delete" type="button" onClick={() => deleteItem(`/repuestos/${item.id}`, `el repuesto ${item.nombre}`)}>Borrar</button>
-                </div>
-              </article>
-            ))}
-            {!isLoading && repuestos.length === 0 && <p className="expense-empty">Aún no registras repuestos.</p>}
-          </div>
-        </section>
-
-        <section className="expense-section" aria-labelledby="fixed-heading">
-          <div className="expense-section-heading">
-            <div>
-              <h2 id="fixed-heading">Gastos fijos</h2>
-              <p>Incluye pagos que haces una vez al año.</p>
-            </div>
-            <span>{gastosFijos.length} de 10</span>
-          </div>
-          <form className="expense-form fixed-form" onSubmit={saveFixed}>
-            <label className="field">
-              <span className="field-label">Nombre del gasto</span>
-              <input className="field-input" required maxLength={80} value={fixedForm.nombre} onChange={(event) => setFixedForm({ ...fixedForm, nombre: event.target.value })} placeholder="SOAT, tecnomecánica…" />
-              <span className="expense-help">Un gasto anual asociado a esta moto.</span>
-            </label>
-            <label className="field">
-              <span className="field-label">Valor anual</span>
-              <input className="field-input" type="number" min="0.01" step="any" required value={fixedForm.valor_anual} onChange={(event) => setFixedForm({ ...fixedForm, valor_anual: event.target.value })} placeholder="350000" />
-              <span className="expense-help">Total que pagas en un año, en pesos.</span>
-            </label>
-            <label className="field">
-              <span className="field-label">Fecha de vencimiento</span>
-              <input className="field-input" type="date" required value={fixedForm.fecha_vencimiento} onChange={(event) => setFixedForm({ ...fixedForm, fecha_vencimiento: event.target.value })} />
-              <span className="expense-help">La próxima fecha en que debes renovarlo.</span>
-            </label>
-            <div className="expense-form-actions">
-              <button className="submit-btn" type="submit" disabled={isSaving}>{isSaving ? 'Guardando…' : editingFixed ? 'Guardar cambios' : 'Agregar gasto fijo'}</button>
-              {editingFixed && <button className="moto-cancel" type="button" onClick={() => { setEditingFixed(null); setFixedForm(EMPTY_FIXED) }}>Cancelar</button>}
-            </div>
-          </form>
-          <div className="expense-list">
-            {gastosFijos.map((item) => (
-              <article className="expense-row" key={item.id}>
-                <div><h3>{item.nombre}</h3><p>{formatMoney(item.valor_anual)} al año · vence {new Date(`${item.fecha_vencimiento}T00:00:00`).toLocaleDateString('es-CO')}</p></div>
-                <div className="moto-row-actions">
-                  <button className="moto-action" type="button" onClick={() => { setEditingFixed(item.id); setFixedForm({ nombre: item.nombre, valor_anual: item.valor_anual, fecha_vencimiento: String(item.fecha_vencimiento).slice(0, 10) }) }}>Editar</button>
-                  <button className="moto-action moto-delete" type="button" onClick={() => deleteItem(`/gastos-fijos/${item.id}`, `el gasto ${item.nombre}`)}>Borrar</button>
-                </div>
-              </article>
-            ))}
-            {!isLoading && gastosFijos.length === 0 && <p className="expense-empty">Aún no registras gastos fijos.</p>}
-          </div>
-        </section>
-
-        <section className="expense-section report-section" aria-labelledby="report-heading">
-          <div className="expense-section-heading">
-            <div><h2 id="report-heading">Informe</h2><p>El costo estimado de usar esta moto.</p></div>
-            <button className="moto-action" type="button" onClick={() => loadData()}>Actualizar</button>
-          </div>
-          {informe?.costo_por_km != null ? (
-            <>
-              <p className="report-cost">Cada kilómetro te cuesta <strong>{formatMoney(informe.costo_por_km)}</strong></p>
-              <div className="report-breakdown">
-                <div><span>Gasolina</span><strong>{formatMoney(informe.gasolina_por_km)} / km</strong></div>
-                {informe.repuestos.map((item) => <div key={item.id}><span>{item.nombre}</span><strong>{formatMoney(item.por_km)} / km</strong></div>)}
-                {informe.gastos_fijos.map((item) => <div key={item.id}><span>{item.nombre}</span><strong>{formatMoney(item.por_km)} / km</strong></div>)}
-              </div>
-              <dl className="report-totals">
-                <div><dt>Gasto diario</dt><dd>{formatMoney(informe.gasto_diario)}</dd></div>
-                <div><dt>Gasto mensual</dt><dd>{formatMoney(informe.gasto_mensual)}</dd></div>
-                <div><dt>Gasto anual</dt><dd>{formatMoney(informe.gasto_anual)}</dd></div>
-              </dl>
-            </>
-          ) : (
-            <div className="report-missing">
-              <h3>Completa estos datos para calcular el costo</h3>
-              {informe?.faltantes?.length
-                ? <p>{informe.faltantes.join(', ')}.</p>
-                : <p>Faltan los datos de uso, combustible o repuestos de la moto.</p>}
+      <main className="container cuentas-main">
+        <div className="cuentas-titulo">
+          <h1 className="section-title">Gastos</h1>
+          {motos?.length > 1 && (
+            <div className="elegir-moto" role="group" aria-label="Moto">
+              {motos.map((item) => (
+                <button key={item.id} type="button" aria-pressed={item.id === moto.id} onClick={() => onSelectMoto(item.id)}>
+                  {item.marca} {item.modelo}
+                </button>
+              ))}
             </div>
           )}
-        </section>
+          {motos?.length === 1 && <p className="section-lead">{moto.marca} {moto.modelo}</p>}
+        </div>
+        {error && <p className="form-error" role="alert">{error}</p>}
+        {!motos && !error && <p className="section-lead" role="status">Cargando…</p>}
+        {motos?.length === 0 && (
+          <div className="cuentas-sin-moto">
+            <h2>Primero agrega tu moto</h2>
+            <p>Con sus datos calculamos cuánto te cuesta cada kilómetro.</p>
+            <button type="button" className="primary-cta" onClick={onGoMotos}>Agregar mi moto</button>
+          </div>
+        )}
+        {moto && (
+          <Cuentas
+            key={moto.id} moto={moto} onUnauthorized={onUnauthorized}
+            onMotoChange={(updated) => setMotos((current) => current.map((item) => (item.id === updated.id ? updated : item)))}
+          />
+        )}
       </main>
     </div>
   )

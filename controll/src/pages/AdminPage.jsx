@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { BrandMark } from '../components/BrandMark'
 import { fetchConAuth } from '../api/fetchConAuth'
-import { SessionNav } from '../components/SessionNav'
 
 function formatDate(value) {
   const date = new Date(value)
@@ -9,10 +8,11 @@ function formatDate(value) {
   return new Intl.DateTimeFormat('es-CO', { dateStyle: 'medium' }).format(date)
 }
 
-export function AdminPage({ onBack, onGoToMotos, onGoToForum, onGoToProfile, onLogout, onUnauthorized }) {
+export function AdminPage({ onExit, onUnauthorized }) {
   const [usuarios, setUsuarios] = useState([])
   const [error, setError] = useState('')
   const [isLoading, setIsLoading] = useState(true)
+  const [busqueda, setBusqueda] = useState('')
 
   useEffect(() => {
     let active = true
@@ -38,17 +38,29 @@ export function AdminPage({ onBack, onGoToMotos, onGoToForum, onGoToProfile, onL
     }
   }, [onUnauthorized])
 
+  const texto = busqueda.trim().toLowerCase()
+  const visibles = usuarios.filter((usuario) => `${usuario.nombre} ${usuario.correo}`.toLowerCase().includes(texto))
+
   return (
     <div className="home-page">
       <header className="site-header">
         <div className="container account-header">
           <BrandMark />
-          <SessionNav active="admin" onGoForum={onGoToForum} onGoProfile={onGoToProfile} onGoMotos={onGoToMotos} onGoAccount={onBack} onLogout={onLogout} />
+          <div className="admin-salida">
+            <p>Modo administrador</p>
+            <button type="button" className="secondary-btn" onClick={onExit}>Salir de este modo</button>
+          </div>
         </div>
       </header>
 
       <main className="container admin-main">
-        <h1 className="section-title">Usuarios</h1>
+        <div className="cuentas-titulo">
+          <div>
+            <h1 className="section-title">Usuarios</h1>
+            {!isLoading && !error && <p className="section-lead">{usuarios.length === 1 ? '1 persona registrada' : `${usuarios.length} personas registradas`}</p>}
+          </div>
+          <input className="field-input admin-buscar" type="search" value={busqueda} onChange={(event) => setBusqueda(event.target.value)} placeholder="Buscar por nombre o correo" aria-label="Buscar usuarios" />
+        </div>
 
         {isLoading && <p className="section-lead" role="status">Cargando usuarios…</p>}
         {error && <p className="form-error" role="alert">{error}</p>}
@@ -65,7 +77,7 @@ export function AdminPage({ onBack, onGoToMotos, onGoToForum, onGoToProfile, onL
                 </tr>
               </thead>
               <tbody>
-                {usuarios.map((usuario) => (
+                {visibles.map((usuario) => (
                   <tr key={usuario.id}>
                     <td>{usuario.nombre}</td>
                     <td>{usuario.correo}</td>
@@ -73,9 +85,9 @@ export function AdminPage({ onBack, onGoToMotos, onGoToForum, onGoToProfile, onL
                     <td>{formatDate(usuario.creado_en)}</td>
                   </tr>
                 ))}
-                {usuarios.length === 0 && (
+                {visibles.length === 0 && (
                   <tr>
-                    <td colSpan="4">No hay usuarios registrados.</td>
+                    <td colSpan="4">{texto ? 'Nadie coincide con esa búsqueda.' : 'No hay usuarios registrados.'}</td>
                   </tr>
                 )}
               </tbody>

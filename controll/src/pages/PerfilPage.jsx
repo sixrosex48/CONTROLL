@@ -156,7 +156,7 @@ export function PerfilPage({ profileId, usuario, onGoForum, onGoProfile, onGoMyP
                       <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handlePhotoChange} />
                     </label>
                     {photoFile && <><span className="profile-file-name">{photoFile.name}</span><button className="profile-save-small" type="submit" disabled={savingPhoto}>{savingPhoto ? 'Subiendo…' : 'Guardar foto'}</button></>}
-                    <p className="profile-help">JPG, PNG o WebP · máximo 200 KB.</p>
+                    <p className="profile-help">JPG, PNG o WebP, máximo 200 KB.</p>
                   </form>
                   <form className="profile-description-form" onSubmit={saveDescription}>
                     <label className="field">

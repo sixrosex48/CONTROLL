@@ -24,12 +24,13 @@ export function SessionNav({ active, onGoForum, onGoProfile, onGoMotos, onGoAcco
 
   return (
     <nav className="account-actions session-nav" aria-label="Navegación de cuenta">
-      {link('Foro', 'forum', onGoForum)}
-      {link('Mi perfil', 'profile', onGoProfile)}
+      {link('Inicio', 'account', onGoAccount)}
+      {link('Gastos', 'expenses', () => window.location.assign('#/gastos'))}
       {link('Mis motos', 'motos', onGoMotos)}
+      {link('Foro', 'forum', onGoForum)}
       {active === 'messages' ? <span className="account-admin-link is-current" aria-current="page">Mensajes{unread > 0 && <span className="message-nav-count">{unread}</span>}</span> : <button className="account-admin-link" type="button" onClick={() => { window.location.hash = '#/mensajes' }}>Mensajes{unread > 0 && <span className="message-nav-count">{unread}</span>}</button>}
-      {(onGoAdmin || active === 'admin') && link('Administración', 'admin', onGoAdmin)}
-      {active !== 'account' && onGoAccount && link('Mi cuenta', 'account', onGoAccount)}
+      {link('Mi perfil', 'profile', onGoProfile)}
+      {onGoAdmin && link('Administración', 'admin', onGoAdmin)}
       <button type="button" className="header-login-btn" onClick={onLogout}>Cerrar sesión</button>
     </nav>
   )

@@ -1,6 +1,11 @@
-export function BrandMark() {
+function volverArriba() {
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' })
+}
+
+export function BrandMark({ onClick = volverArriba, label = 'Controll, volver arriba' }) {
   return (
-    <span className="brand">
+    <button type="button" className="brand" onClick={onClick} aria-label={label}>
       <svg
         className="brand-mark"
         viewBox="0 0 36 36"
@@ -23,6 +28,6 @@ export function BrandMark() {
         />
       </svg>
       <span className="brand-name">CONTROLL</span>
-    </span>
+    </button>
   )
 }

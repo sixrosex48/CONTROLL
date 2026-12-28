@@ -1,6 +1,5 @@
 import { useState } from 'react'
-import llantasImg from '../assets/llantas.png'
-import { BrandMark } from '../components/BrandMark'
+import { AccesoVisual } from '../components/AccesoVisual'
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -13,6 +12,17 @@ export function RegisterPage({ onBackToHome, onRegistered }) {
   const [showConfirmation, setShowConfirmation] = useState(false)
   const [error, setError] = useState(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [pulso, setPulso] = useState(0)
+
+  const pasos = [
+    { listo: Boolean(nombre.trim()), mensaje: 'Escribe tu nombre para arrancar' },
+    { listo: EMAIL_PATTERN.test(correo.trim()), mensaje: 'Ahora tu correo' },
+    { listo: contrasena.length >= 8, mensaje: 'Una contraseña de 8 caracteres o más' },
+    { listo: Boolean(confirmacion) && contrasena === confirmacion, mensaje: 'Repite la contraseña' },
+  ]
+  const avance = pasos.filter((paso) => paso.listo).length / pasos.length
+  const mensaje = isSubmitting ? 'Creando tu cuenta…' : pasos.find((paso) => !paso.listo)?.mensaje || 'Todo listo, dale'
+
   const confirmationMessage = error?.field === 'confirmacion'
     ? error.message
     : confirmacion && contrasena !== confirmacion
@@ -73,6 +83,8 @@ export function RegisterPage({ onBackToHome, onRegistered }) {
         throw new Error(result?.error || 'No se pudo crear la cuenta. Inténtalo de nuevo.')
       }
 
+      // Deja que la aguja llegue al fondo antes de cambiar de página.
+      await new Promise((resolve) => { window.setTimeout(resolve, 700) })
       onRegistered()
     } catch (requestError) {
       setError({
@@ -87,36 +99,16 @@ export function RegisterPage({ onBackToHome, onRegistered }) {
   function updateField(setter) {
     return (event) => {
       setter(event.target.value)
+      setPulso((value) => value + 1)
       if (error) setError(null)
     }
   }
 
   return (
     <main className="login-page">
-      <div className="moto-texture" aria-hidden="true">
-        <img src={llantasImg} alt="" className="moto-texture-img" />
-      </div>
+      <AccesoVisual titulo="Empieza a llevar la cuenta." onBackToHome={onBackToHome} avance={avance} pulso={pulso} acelerando={isSubmitting} mensaje={mensaje} />
 
-      <div className="login-layout">
-        <section className="intro-col" aria-label="Presentación de Controll">
-          <button type="button" className="back-link" onClick={onBackToHome}>
-            Volver al inicio
-          </button>
-
-          <div className="login-brand-wrap">
-            <BrandMark />
-          </div>
-
-          <h1 className="hero-title">
-            Tu moto, bajo <span className="hero-title-accent">control.</span>
-          </h1>
-
-          <p className="hero-copy">
-            Crea tu cuenta para registrar gastos, llevar los mantenimientos y
-            saber cuánto te cuesta cada kilómetro.
-          </p>
-        </section>
-
+      <div className="acceso-form">
         <section className="form-col" aria-label="Crear una cuenta">
           <h2 className="form-heading">Crear cuenta</h2>
 
@@ -219,7 +211,7 @@ export function RegisterPage({ onBackToHome, onRegistered }) {
           </form>
 
           <p className="register-login-link">
-            ¿Ya tienes cuenta? <a href="#/login">Ya tengo cuenta</a>
+            ¿Ya tienes cuenta? <a href="#/login">Inicia sesión</a>
           </p>
         </section>
       </div>

@@ -10,11 +10,20 @@ const { Pool } = require('pg');
 const { cifrar, descifrar } = require('./cryptoContenido');
 
 const app = express();
+// En internet la API queda detrás de un proxy: así el límite de intentos usa la IP real de cada persona.
+if (process.env.NODE_ENV === 'production') app.set('trust proxy', 1);
 app.use(helmet());
-app.use(cors({ origin: 'http://localhost:5173' }));
+// Direcciones del front que pueden usar la API, separadas por comas.
+const ORIGENES = (process.env.FRONT_URL || 'http://localhost:5173')
+    .split(',')
+    .map((origen) => origen.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
+app.use(cors({ origin: ORIGENES }));
 app.use(express.json());
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+// Neon cierra las conexiones quietas; sin esto, ese cierre apagaría la API.
+pool.on('error', (error) => console.error('Conexión con la base de datos cerrada:', error.message));
 
 const crearLimite = (windowMs, limit) => rateLimit({
     windowMs,
@@ -52,18 +61,21 @@ const limitarMensajes = rateLimit({
     legacyHeaders: false,
     handler: (_req, res) => res.status(429).json({ error: 'Límite de 60 mensajes por hora alcanzado.' }),
 });
-const recibirFoto = multer({
-    storage: multer.memoryStorage(),
-    limits: { fileSize: 200 * 1024, files: 1 },
-}).single('foto');
+function recibirImagen(maxKB) {
+    const recibir = multer({
+        storage: multer.memoryStorage(),
+        limits: { fileSize: maxKB * 1024, files: 1 },
+    }).single('foto');
 
-function procesarFoto(req, res, next) {
-    recibirFoto(req, res, (error) => {
+    return (req, res, next) => recibir(req, res, (error) => {
         if (!error) return next();
-        if (error.code === 'LIMIT_FILE_SIZE') return res.status(400).json({ error: 'La foto no puede superar 200 KB.' });
+        if (error.code === 'LIMIT_FILE_SIZE') return res.status(400).json({ error: `La foto no puede superar ${maxKB} KB.` });
         return res.status(400).json({ error: 'No se pudo recibir la foto.' });
     });
 }
+
+const procesarFoto = recibirImagen(200);
+const procesarFotoMoto = recibirImagen(400);
 
 function detectarTipoImagen(datos) {
     if (datos.length >= 3 && datos[0] === 0xff && datos[1] === 0xd8 && datos[2] === 0xff) return 'image/jpeg';
@@ -230,6 +242,45 @@ app.delete('/motos/:id', autenticar, async (req, res) => {
         return res.status(204).end();
     } catch {
         return res.status(500).json({ error: 'No se pudo eliminar la moto.' });
+    }
+});
+
+// Fotos de las motos: solo las ve y las cambia su dueño.
+const FALTA_TABLA = '42P01';
+
+app.get('/motos/:id/foto', autenticar, async (req, res) => {
+    try {
+        const result = await pool.query(
+            'SELECT f.tipo, f.datos FROM fotos_moto f INNER JOIN motos m ON m.id = f.moto_id WHERE m.id = $1 AND m.usuario_id = $2',
+            [req.params.id, req.usuario.id]
+        );
+        if (!result.rows[0]) return res.status(404).json({ error: 'Foto no encontrada.' });
+        res.set('X-Content-Type-Options', 'nosniff');
+        res.set('Cache-Control', 'private, no-cache');
+        res.set('Content-Type', result.rows[0].tipo);
+        return res.send(result.rows[0].datos);
+    } catch (error) {
+        if (error.code === FALTA_TABLA) return res.status(404).json({ error: 'Foto no encontrada.' });
+        return res.status(500).json({ error: 'No se pudo cargar la foto de la moto.' });
+    }
+});
+
+app.put('/motos/:id/foto', autenticar, procesarFotoMoto, async (req, res) => {
+    if (!req.file) return res.status(400).json({ error: 'Selecciona una imagen JPEG, PNG o WebP.' });
+    const tipo = detectarTipoImagen(req.file.buffer);
+    if (!tipo || tipo !== req.file.mimetype) {
+        return res.status(400).json({ error: 'La foto debe ser una imagen JPEG, PNG o WebP válida.' });
+    }
+    try {
+        const result = await pool.query(
+            'INSERT INTO fotos_moto (moto_id, tipo, datos, actualizado_en) SELECT m.id, $3::varchar, $4::bytea, NOW() FROM motos m WHERE m.id = $1 AND m.usuario_id = $2 ON CONFLICT (moto_id) DO UPDATE SET tipo = EXCLUDED.tipo, datos = EXCLUDED.datos, actualizado_en = NOW()',
+            [req.params.id, req.usuario.id, tipo, req.file.buffer]
+        );
+        if (!result.rowCount) return res.status(404).json({ error: 'Moto no encontrada' });
+        return res.json({ ok: true });
+    } catch (error) {
+        if (error.code === FALTA_TABLA) return res.status(500).json({ error: 'Falta crear la tabla fotos_moto en la base de datos.' });
+        return res.status(500).json({ error: 'No se pudo guardar la foto de la moto.' });
     }
 });
 
@@ -889,4 +940,5 @@ app.delete('/mensajes/:id', autenticar, async (req, res) => {
     } catch { return res.status(500).json({ error: 'No se pudo borrar el mensaje.' }); }
 });
 
-app.listen(3000, () => console.log('API en http://localhost:3000'));
+const PUERTO = process.env.PORT || 3000;
+app.listen(PUERTO, () => console.log(`API en http://localhost:${PUERTO}`));

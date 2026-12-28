@@ -1,16 +1,21 @@
 :root {
-  --bg: #0b0b0c;
-  --surface: #121215;
-  --surface-hover: #18181c;
-  --line: #232328;
-  --line-hover: #35353d;
-  --ink: #f4f4f6;
-  --ink-muted: #a1a3ab;
-  --ink-inverse: #0b0b0c;
+  --bg: #080706;
+  --surface: #110f0d;
+  --surface-hover: #1a1714;
+  --line: #2a2521;
+  --line-hover: #4a4039;
+  --ink: #f5f1ec;
+  --ink-muted: #aba39a;
+  --ink-inverse: #140a03;
   --accent: #f47b20;
   --accent-hover: #f78e40;
   --error: #f07178;
 
+  --radius: 2px;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+
+  --font-display: 'Saira Extra Condensed', 'Arial Narrow', sans-serif;
   --font-sans: 'Schibsted Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-brand: 'Michroma', 'Schibsted Grotesk', system-ui, sans-serif;
 
@@ -57,7 +62,9 @@ body {
 }
 
 button,
-input {
+input,
+select,
+textarea {
   font: inherit;
   color: inherit;
 }

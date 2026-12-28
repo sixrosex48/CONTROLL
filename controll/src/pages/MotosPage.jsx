@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react'
 import { BrandMark } from '../components/BrandMark'
 import { fetchConAuth } from '../api/fetchConAuth'
-import motoImage from '../assets/moto.png'
-import { GastosMotoPage } from './GastosMotoPage'
+import { FotoMoto } from '../components/FotoMoto'
 import { SessionNav } from '../components/SessionNav'
 
 const EMPTY_FORM = { marca: '', modelo: '', anio: '', km_por_dia: '', precio_galon: '', km_por_galon: '', dias_por_semana: '' }
@@ -22,14 +21,13 @@ function getError(result, fallback) {
   return result?.error || fallback
 }
 
-export function MotosPage({ onBack, onLogout, onUnauthorized, onGoForum, onGoMyProfile, onGoAccount, onGoAdmin }) {
+export function MotosPage({ onGoExpenses, onLogout, onUnauthorized, onGoForum, onGoMyProfile, onGoAccount, onGoAdmin }) {
   const [motos, setMotos] = useState([])
   const [form, setForm] = useState(EMPTY_FORM)
   const [editingId, setEditingId] = useState(null)
   const [error, setError] = useState('')
   const [isLoading, setIsLoading] = useState(true)
   const [isSaving, setIsSaving] = useState(false)
-  const [motoSeleccionada, setMotoSeleccionada] = useState(null)
 
   useEffect(() => {
     let active = true
@@ -99,16 +97,12 @@ export function MotosPage({ onBack, onLogout, onUnauthorized, onGoForum, onGoMyP
     }
   }
 
-  if (motoSeleccionada) {
-    return <GastosMotoPage moto={motoSeleccionada} onBack={() => setMotoSeleccionada(null)} onLogout={onLogout} onUnauthorized={onUnauthorized} onGoForum={onGoForum} onGoMyProfile={onGoMyProfile} onGoMotos={() => setMotoSeleccionada(null)} onGoAccount={onGoAccount} onGoAdmin={onGoAdmin} />
-  }
-
   return (
     <div className="home-page">
       <header className="site-header">
         <div className="container account-header">
           <BrandMark />
-          <SessionNav active="motos" onGoForum={onGoForum} onGoProfile={onGoMyProfile} onGoMotos={onBack} onGoAccount={onBack} onGoAdmin={onGoAdmin} onLogout={onLogout} />
+          <SessionNav active="motos" onGoForum={onGoForum} onGoProfile={onGoMyProfile} onGoAccount={onGoAccount} onGoAdmin={onGoAdmin} onLogout={onLogout} />
         </div>
       </header>
 
@@ -116,7 +110,7 @@ export function MotosPage({ onBack, onLogout, onUnauthorized, onGoForum, onGoMyP
         <div className="motos-heading">
           <div>
             <h1 className="section-title">Mis motos</h1>
-            <p className="section-lead">Guarda los datos de consumo de cada moto que usas.</p>
+            <p className="section-lead">Los datos y la foto de cada moto que usas.</p>
           </div>
           <span className="motos-count">{motos.length} de 5 motos</span>
         </div>
@@ -128,20 +122,21 @@ export function MotosPage({ onBack, onLogout, onUnauthorized, onGoForum, onGoMyP
             {isLoading && <p className="section-lead" role="status">Cargando motos…</p>}
             {!isLoading && motos.length === 0 && (
               <div className="motos-empty">
-                <img src={motoImage} alt="" />
                 <h2>Tu primera moto empieza aquí</h2>
                 <p>Agrega sus datos para tener a mano su consumo y costo diario.</p>
               </div>
             )}
             {motos.map((moto) => (
               <article className="moto-row" key={moto.id}>
+                <FotoMoto moto={moto} editable onUnauthorized={onUnauthorized} />
+                <div className="moto-row-datos">
                 <div className="moto-row-heading">
                   <div>
                     <h2>{moto.marca} <span>{moto.modelo}</span></h2>
                     <p>{moto.anio || 'Año no registrado'}</p>
                   </div>
                   <div className="moto-row-actions">
-                    <button type="button" className="moto-action" onClick={() => setMotoSeleccionada(moto)}>Gastos de mi moto</button>
+                    <button type="button" className="secondary-btn" onClick={() => onGoExpenses(moto.id)}>Ver gastos</button>
                     <button type="button" className="moto-action" onClick={() => startEditing(moto)}>Editar</button>
                     <button type="button" className="moto-action moto-delete" onClick={() => deleteMoto(moto)}>Borrar</button>
                   </div>
@@ -152,6 +147,7 @@ export function MotosPage({ onBack, onLogout, onUnauthorized, onGoForum, onGoMyP
                   <div><dt>Rendimiento</dt><dd>{formatNumber(moto.km_por_galon)} km/gal</dd></div>
                   <div><dt>Días de uso por semana</dt><dd>{moto.dias_por_semana ?? '—'}</dd></div>
                 </dl>
+                </div>
               </article>
             ))}
           </div>

@@ -1,6 +1,5 @@
 import { useState } from 'react'
-import llantasImg from '../assets/llantas.png'
-import { BrandMark } from '../components/BrandMark'
+import { AccesoVisual } from '../components/AccesoVisual'
 
 export function LoginPage({ onBackToHome, onGoToRegister, onLoginSuccess }) {
   const [email, setEmail] = useState('')
@@ -8,6 +7,13 @@ export function LoginPage({ onBackToHome, onGoToRegister, onLoginSuccess }) {
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [pulso, setPulso] = useState(0)
+
+  const correoListo = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
+  const avance = (correoListo ? 0.5 : 0) + (password ? 0.5 : 0)
+  const mensaje = isSubmitting ? 'Entrando…'
+    : !correoListo ? 'Escribe tu correo para arrancar'
+      : !password ? 'Ahora tu contraseña' : 'Todo listo, dale'
 
   async function handleSubmit(event) {
     event.preventDefault()
@@ -45,7 +51,8 @@ export function LoginPage({ onBackToHome, onGoToRegister, onLoginSuccess }) {
       }
 
       sessionStorage.setItem('controll_token', result.token)
-      setPassword('')
+      // Deja que la aguja llegue al fondo antes de cambiar de página.
+      await new Promise((resolve) => { window.setTimeout(resolve, 700) })
       onLoginSuccess(result.usuario)
     } catch (requestError) {
       setError({
@@ -59,30 +66,9 @@ export function LoginPage({ onBackToHome, onGoToRegister, onLoginSuccess }) {
 
   return (
     <main className="login-page">
-      <div className="moto-texture" aria-hidden="true">
-        <img src={llantasImg} alt="" className="moto-texture-img" />
-      </div>
+      <AccesoVisual titulo="Ten todo bajo control." onBackToHome={onBackToHome} avance={avance} pulso={pulso} acelerando={isSubmitting} mensaje={mensaje} />
 
-      <div className="login-layout">
-        <section className="intro-col" aria-label="Presentación de Controll">
-          <button type="button" className="back-link" onClick={onBackToHome}>
-            Volver al inicio
-          </button>
-
-          <div className="login-brand-wrap">
-            <BrandMark />
-          </div>
-
-          <h1 className="hero-title">
-            Ten todo bajo <span className="hero-title-accent">control.</span>
-          </h1>
-
-          <p className="hero-copy">
-            Registra mantenimientos, controla tus gastos y anticipa lo que
-            necesita cada uno de tus vehículos.
-          </p>
-        </section>
-
+      <div className="acceso-form">
         <section className="form-col" aria-label="Acceso a tu cuenta">
           <h2 className="form-heading">Iniciar sesión</h2>
 
@@ -101,6 +87,7 @@ export function LoginPage({ onBackToHome, onGoToRegister, onLoginSuccess }) {
                 value={email}
                 onChange={(event) => {
                   setEmail(event.target.value)
+                  setPulso((value) => value + 1)
                   if (error) setError(null)
                 }}
                 aria-invalid={error?.field === 'email'}
@@ -132,6 +119,7 @@ export function LoginPage({ onBackToHome, onGoToRegister, onLoginSuccess }) {
                 value={password}
                 onChange={(event) => {
                   setPassword(event.target.value)
+                  setPulso((value) => value + 1)
                   if (error) setError(null)
                 }}
                 aria-invalid={error?.field === 'password'}

@@ -1,16 +1,19 @@
 import { useCallback, useEffect, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { HomePage } from './pages/HomePage'
 import { LoginPage } from './pages/LoginPage'
 import { RegisterPage } from './pages/RegisterPage'
 import { AccountPage } from './pages/AccountPage'
 import { AdminPage } from './pages/AdminPage'
 import { MotosPage } from './pages/MotosPage'
+import { GastosMotoPage } from './pages/GastosMotoPage'
 import { ForoPage } from './pages/ForoPage'
 import { PerfilPage } from './pages/PerfilPage'
 import { PublicacionPage } from './pages/PublicacionPage'
 import { MensajesPage } from './pages/MensajesPage'
 import { fetchConAuth } from './api/fetchConAuth'
 import './App.css'
+import './ui.css'
 
 function getViewFromHash() {
   if (window.location.hash === '#/login') return 'login'
@@ -18,6 +21,7 @@ function getViewFromHash() {
   if (window.location.hash === '#/app') return 'private'
   if (window.location.hash === '#/admin') return 'admin'
   if (window.location.hash === '#/motos') return 'motos'
+  if (window.location.hash.startsWith('#/gastos')) return 'expenses'
   if (window.location.hash.startsWith('#/mensajes')) return 'messages'
   if (window.location.hash.startsWith('#/foro')) return 'forum'
   if (window.location.hash.startsWith('#/perfil/')) return 'profile'
@@ -29,8 +33,21 @@ function getRouteId() {
   return window.location.hash.split('/')[2] || ''
 }
 
+const readRoute = () => ({ view: getViewFromHash(), id: getRouteId() })
+
+// Cambia de página con un fundido cuando el navegador lo permite.
+function withTransition(update) {
+  if (!document.startViewTransition || document.hidden) {
+    update()
+    return
+  }
+  const transition = document.startViewTransition(() => flushSync(update))
+  transition.ready.catch(() => {})
+  transition.finished.catch(() => {})
+}
+
 function App() {
-  const [view, setView] = useState(getViewFromHash)
+  const [{ view, id: routeId }, setRoute] = useState(readRoute)
   const [usuario, setUsuario] = useState(null)
   const [sessionReady, setSessionReady] = useState(
     () => !sessionStorage.getItem('controll_token'),
@@ -45,17 +62,18 @@ function App() {
       admin: '#/admin',
       motos: '#/motos',
       forum: '#/foro',
-      messages: '#/mensajes',
     }[nextView]
     const targetHash = nextView === 'profile' ? `#/perfil/${id}`
       : nextView === 'messages' ? (id ? `#/mensajes/${id}` : '#/mensajes')
+      : nextView === 'expenses' ? (id ? `#/gastos/${id}` : '#/gastos')
       : nextView === 'post' ? `#/publicacion/${id}`
         : nextHash
     if (window.location.hash !== targetHash) {
+      // El cambio de página lo hace el evento hashchange.
       window.location.hash = targetHash
+    } else {
+      setRoute(readRoute())
     }
-    setView(nextView)
-    window.scrollTo(0, 0)
   }, [])
 
   const clearSession = useCallback(() => {
@@ -93,7 +111,8 @@ function App() {
         if (active) {
           setUsuario(restoredUser)
           setSessionReady(true)
-          const privateViews = ['motos', 'forum', 'profile', 'post', 'messages']
+          const privateViews = ['motos', 'expenses', 'forum', 'profile', 'post', 'messages']
+          if (restoredUser.rol === 'admin') privateViews.push('admin')
           navigateTo(privateViews.includes(requestedView) ? requestedView : 'private', requestedId)
         }
       } catch {
@@ -109,10 +128,13 @@ function App() {
 
   useEffect(() => {
     function handleHashChange() {
-      const nextView = getViewFromHash()
-      setView((previousView) => {
-        if (previousView !== nextView) window.scrollTo(0, 0)
-        return nextView
+      const next = readRoute()
+      withTransition(() => {
+        setRoute((previous) => {
+          if (previous.view === next.view && previous.id === next.id) return previous
+          return next
+        })
+        window.scrollTo({ top: 0, behavior: 'instant' })
       })
     }
 
@@ -122,10 +144,12 @@ function App() {
 
   useEffect(() => {
     if (!sessionReady) return
-    if ((view === 'private' || view === 'admin' || view === 'motos' || view === 'forum' || view === 'profile' || view === 'post' || view === 'messages') && !usuario) {
-      if (window.location.hash !== '#/login') window.location.hash = '#/login'
-    } else if (view === 'admin' && usuario.rol !== 'admin') {
-      if (window.location.hash !== '#/') window.location.hash = '#/'
+    // Se lee de la dirección y no del estado: al salir, la dirección cambia primero.
+    const current = getViewFromHash()
+    if (!['home', 'login', 'register'].includes(current) && !usuario) {
+      window.location.hash = '#/login'
+    } else if (current === 'admin' && usuario.rol !== 'admin') {
+      window.location.hash = '#/app'
     }
   }, [view, usuario, sessionReady])
 
@@ -174,19 +198,20 @@ function App() {
   }
 
   if (view === 'post' && usuario) {
-    return <PublicacionPage postId={getRouteId()} usuario={usuario} {...signedInNavigation} onLogout={logout} onUnauthorized={clearSession} />
+    return <PublicacionPage key={routeId} postId={routeId} usuario={usuario} {...signedInNavigation} onLogout={logout} onUnauthorized={clearSession} />
   }
 
   if (view === 'profile' && usuario) {
-    return <PerfilPage profileId={getRouteId()} usuario={usuario} onOpenPost={(id) => navigateTo('post', id)} onGoMessages={(id) => navigateTo('messages', id)} {...signedInNavigation} onLogout={logout} onUnauthorized={clearSession} />
+    return <PerfilPage key={routeId} profileId={routeId} usuario={usuario} onOpenPost={(id) => navigateTo('post', id)} onGoMessages={(id) => navigateTo('messages', id)} {...signedInNavigation} onLogout={logout} onUnauthorized={clearSession} />
   }
 
-  if (view === 'messages' && usuario) return <MensajesPage usuario={usuario} initialUserId={getRouteId()} onGoMessages={(id) => navigateTo('messages', id)} {...signedInNavigation} onLogout={logout} onUnauthorized={clearSession} />
+  if (view === 'messages' && usuario) return <MensajesPage usuario={usuario} initialUserId={routeId} onGoMessages={(id) => navigateTo('messages', id)} {...signedInNavigation} onLogout={logout} onUnauthorized={clearSession} />
 
   if (view === 'private' && usuario) {
     return (
       <AccountPage
         usuario={usuario}
+        onGoToExpenses={() => navigateTo('expenses')}
         onGoToMotos={signedInNavigation.onGoMotos}
         onGoToForum={signedInNavigation.onGoForum}
         onGoToProfile={signedInNavigation.onGoMyProfile}
@@ -200,11 +225,7 @@ function App() {
     return (
       <AdminPage
         onUnauthorized={clearSession}
-        onBack={() => navigateTo('private')}
-        onGoToMotos={signedInNavigation.onGoMotos}
-        onGoToForum={signedInNavigation.onGoForum}
-        onGoToProfile={signedInNavigation.onGoMyProfile}
-        onLogout={logout}
+        onExit={() => navigateTo('private')}
       />
     )
   }
@@ -213,12 +234,24 @@ function App() {
     return (
       <MotosPage
         onUnauthorized={clearSession}
-        onBack={() => navigateTo('private')}
+        onGoExpenses={(id) => navigateTo('expenses', id)}
         onGoForum={signedInNavigation.onGoForum}
         onGoMyProfile={signedInNavigation.onGoMyProfile}
         onGoAccount={signedInNavigation.onGoAccount}
         onGoAdmin={signedInNavigation.onGoAdmin}
         onLogout={logout}
+      />
+    )
+  }
+
+  if (view === 'expenses' && usuario) {
+    return (
+      <GastosMotoPage
+        motoId={routeId}
+        onSelectMoto={(id) => navigateTo('expenses', id)}
+        {...signedInNavigation}
+        onLogout={logout}
+        onUnauthorized={clearSession}
       />
     )
   }
