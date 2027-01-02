@@ -46,15 +46,13 @@ export function AdminPage({ onExit, onUnauthorized }) {
       <header className="site-header">
         <div className="container account-header">
           <BrandMark />
-          <div className="admin-salida">
-            <p>Modo administrador</p>
-            <button type="button" className="secondary-btn" onClick={onExit}>Salir de este modo</button>
-          </div>
+          <p className="admin-modo">Modo administrador</p>
+          <button type="button" className="secondary-btn" onClick={onExit}>Salir de este modo</button>
         </div>
       </header>
 
       <main className="container admin-main">
-        <div className="cuentas-titulo">
+        <div className="titulo-pagina">
           <div>
             <h1 className="section-title">Usuarios</h1>
             {!isLoading && !error && <p className="section-lead">{usuarios.length === 1 ? '1 persona registrada' : `${usuarios.length} personas registradas`}</p>}

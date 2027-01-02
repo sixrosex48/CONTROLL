@@ -1,5 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
-import { flushSync } from 'react-dom'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { HomePage } from './pages/HomePage'
 import { LoginPage } from './pages/LoginPage'
 import { RegisterPage } from './pages/RegisterPage'
@@ -12,7 +11,7 @@ import { PerfilPage } from './pages/PerfilPage'
 import { PublicacionPage } from './pages/PublicacionPage'
 import { MensajesPage } from './pages/MensajesPage'
 import { fetchConAuth } from './api/fetchConAuth'
-import './App.css'
+import { conPersianas } from './persianas'
 import './ui.css'
 
 function getViewFromHash() {
@@ -35,19 +34,9 @@ function getRouteId() {
 
 const readRoute = () => ({ view: getViewFromHash(), id: getRouteId() })
 
-// Cambia de página con un fundido cuando el navegador lo permite.
-function withTransition(update) {
-  if (!document.startViewTransition || document.hidden) {
-    update()
-    return
-  }
-  const transition = document.startViewTransition(() => flushSync(update))
-  transition.ready.catch(() => {})
-  transition.finished.catch(() => {})
-}
-
 function App() {
   const [{ view, id: routeId }, setRoute] = useState(readRoute)
+  const vistaRef = useRef(view)
   const [usuario, setUsuario] = useState(null)
   const [sessionReady, setSessionReady] = useState(
     () => !sessionStorage.getItem('controll_token'),
@@ -78,7 +67,6 @@ function App() {
 
   const clearSession = useCallback(() => {
     sessionStorage.removeItem('controll_token')
-    setUsuario(null)
     setSessionReady(true)
     navigateTo('login')
   }, [navigateTo])
@@ -129,13 +117,19 @@ function App() {
   useEffect(() => {
     function handleHashChange() {
       const next = readRoute()
-      withTransition(() => {
+      const cambiar = () => {
+        // La sesión se borra con la pantalla ya tapada, para que no se asome otra página.
+        if (!sessionStorage.getItem('controll_token')) setUsuario(null)
         setRoute((previous) => {
           if (previous.view === next.view && previous.id === next.id) return previous
           return next
         })
         window.scrollTo({ top: 0, behavior: 'instant' })
-      })
+      }
+      // Elegir otra moto u otra conversación no es cambiar de sección.
+      if (next.view === vistaRef.current) cambiar()
+      else conPersianas(cambiar)
+      vistaRef.current = next.view
     }
 
     window.addEventListener('hashchange', handleHashChange)
@@ -189,7 +183,6 @@ function App() {
 
   const logout = () => {
     sessionStorage.removeItem('controll_token')
-    setUsuario(null)
     navigateTo('home')
   }
 
@@ -255,6 +248,8 @@ function App() {
       />
     )
   }
+
+  if (view !== 'home') return null
 
   return (
     <HomePage

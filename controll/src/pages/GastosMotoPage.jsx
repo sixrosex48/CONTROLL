@@ -184,10 +184,9 @@ function Cuentas({ moto, onMotoChange, onUnauthorized }) {
   return (
     <>
       <section className="tablero" aria-label="Costo por kilómetro">
-        <FotoMoto moto={moto} onUnauthorized={onUnauthorized} />
         <div className="tablero-cifra">
           {total != null
-            ? <p><strong><Numero value={total} /></strong> te cuesta cada kilómetro</p>
+            ? <p><strong><Numero value={total} /></strong> <span>te cuesta cada kilómetro</span></p>
             : <p className="tablero-falta">{cargando ? 'Calculando…' : `Falta: ${informe?.faltantes?.join(', ') || 'datos de la moto'}.`}</p>}
           {cambio && (
             <p className="tablero-cambio" role="status" key={cambio.id}>
@@ -197,8 +196,9 @@ function Cuentas({ moto, onMotoChange, onUnauthorized }) {
             </p>
           )}
         </div>
+        <FotoMoto moto={moto} onUnauthorized={onUnauthorized} />
         {total != null && (
-          <dl className="tablero-totales">
+          <dl className="ficha tablero-totales">
             <div><dt>Al día</dt><dd><Numero value={informe.gasto_diario} /></dd></div>
             <div><dt>Al mes</dt><dd><Numero value={informe.gasto_mensual} /></dd></div>
             <div><dt>Al año</dt><dd><Numero value={informe.gasto_anual} /></dd></div>
@@ -208,82 +208,84 @@ function Cuentas({ moto, onMotoChange, onUnauthorized }) {
 
       {error && <p className="form-error" role="alert">{error}</p>}
 
-      <section className="grupo" aria-labelledby="rodando">
-        <div className="grupo-titulo">
-          <h2 id="rodando">Lo que gastas rodando</h2>
-          <button type="button" className="secondary-btn" aria-expanded={abierto === 'nuevo-repuesto'} onClick={() => abrir('nuevo-repuesto')}>Agregar repuesto</button>
-        </div>
-        {abierto === 'nuevo-repuesto' && (
-          <Formulario
-            tipo="repuesto" inicial={{ nombre: '', precio: '', vida_util_km: '' }} textoGuardar="Agregar repuesto" {...comunes}
-            sugerencias={SUGERENCIAS.filter((nombre) => !repuestos.some((item) => item.nombre === nombre))}
-            onGuardar={(form) => guardar(() => pedir(`/motos/${moto.id}/repuestos`, { method: 'POST', body: form }), form.nombre)}
-          />
-        )}
-        <ul className="gastos">
-          <Fila
-            nombre="Gasolina" detalle={`${dinero(moto.precio_galon)} el galón, rinde ${numero(moto.km_por_galon)} km`}
-            porKm={informe?.gasolina_por_km} total={total}
-            abierta={abierto === 'gasolina'} onAbrir={() => abrir('gasolina')} textoBoton="Nuevo precio"
-          >
+      <div className="cuentas-listas">
+        <section className="grupo" aria-labelledby="rodando">
+          <div className="grupo-titulo">
+            <h2 id="rodando">Lo que gastas rodando</h2>
+            <button type="button" className="secondary-btn" aria-expanded={abierto === 'nuevo-repuesto'} onClick={() => abrir('nuevo-repuesto')}>Agregar repuesto</button>
+          </div>
+          {abierto === 'nuevo-repuesto' && (
             <Formulario
-              tipo="gasolina" textoGuardar="Actualizar" {...comunes}
-              inicial={{ precio_galon: Number(moto.precio_galon), km_por_galon: Number(moto.km_por_galon) }}
-              onGuardar={(form) => guardar(async () => {
-                onMotoChange(await pedir(`/motos/${moto.id}`, { method: 'PUT', body: { ...moto, ...form } }))
-              }, 'Gasolina')}
+              tipo="repuesto" inicial={{ nombre: '', precio: '', vida_util_km: '' }} textoGuardar="Agregar repuesto" {...comunes}
+              sugerencias={SUGERENCIAS.filter((nombre) => !repuestos.some((item) => item.nombre === nombre))}
+              onGuardar={(form) => guardar(() => pedir(`/motos/${moto.id}/repuestos`, { method: 'POST', body: form }), form.nombre)}
             />
-          </Fila>
-          {repuestos.map((item) => (
+          )}
+          <ul className="gastos">
             <Fila
-              key={item.id} nombre={item.nombre} detalle={`${dinero(item.precio)}, dura ${numero(item.vida_util_km)} km`}
-              porKm={porKmDe('repuestos', item.id)} total={total}
-              abierta={abierto === `r${item.id}`} onAbrir={() => abrir(`r${item.id}`)} textoBoton="Nuevo precio"
+              nombre="Gasolina" detalle={`${dinero(moto.precio_galon)} el galón, rinde ${numero(moto.km_por_galon)} km`}
+              porKm={informe?.gasolina_por_km} total={total}
+              abierta={abierto === 'gasolina'} onAbrir={() => abrir('gasolina')} textoBoton="Nuevo precio"
             >
               <Formulario
-                tipo="repuesto" textoGuardar="Actualizar" {...comunes}
-                inicial={{ nombre: item.nombre, precio: Number(item.precio), vida_util_km: item.vida_util_km }}
-                onGuardar={(form) => guardar(() => pedir(`/repuestos/${item.id}`, { method: 'PUT', body: form }), form.nombre)}
-                onBorrar={() => borrar(`/repuestos/${item.id}`, item.nombre)}
+                tipo="gasolina" textoGuardar="Actualizar" {...comunes}
+                inicial={{ precio_galon: Number(moto.precio_galon), km_por_galon: Number(moto.km_por_galon) }}
+                onGuardar={(form) => guardar(async () => {
+                  onMotoChange(await pedir(`/motos/${moto.id}`, { method: 'PUT', body: { ...moto, ...form } }))
+                }, 'Gasolina')}
               />
             </Fila>
-          ))}
-        </ul>
-        {!cargando && repuestos.length === 0 && <p className="gastos-vacio">Todavía solo cuentas la gasolina. Agrega el aceite o las llantas para ver lo que de verdad te cuesta.</p>}
-      </section>
-
-      <section className="grupo" aria-labelledby="anual">
-        <div className="grupo-titulo">
-          <h2 id="anual">Lo que pagas una vez al año</h2>
-          <button type="button" className="secondary-btn" aria-expanded={abierto === 'nuevo-fijo'} onClick={() => abrir('nuevo-fijo')}>Agregar pago anual</button>
-        </div>
-        {abierto === 'nuevo-fijo' && (
-          <Formulario
-            tipo="fijo" inicial={{ nombre: '', valor_anual: '', fecha_vencimiento: '' }} textoGuardar="Agregar pago" {...comunes}
-            onGuardar={(form) => guardar(() => pedir(`/motos/${moto.id}/gastos-fijos`, { method: 'POST', body: form }), form.nombre)}
-          />
-        )}
-        <ul className="gastos">
-          {fijos.map((item) => {
-            const vence = vencimiento(item.fecha_vencimiento)
-            return (
+            {repuestos.map((item) => (
               <Fila
-                key={item.id} nombre={item.nombre} detalle={`${dinero(item.valor_anual)}, ${vence.texto}`} urgente={vence.urgente}
-                porKm={porKmDe('gastos_fijos', item.id)} total={total}
-                abierta={abierto === `f${item.id}`} onAbrir={() => abrir(`f${item.id}`)} textoBoton="Lo renové"
+                key={item.id} nombre={item.nombre} detalle={`${dinero(item.precio)}, dura ${numero(item.vida_util_km)} km`}
+                porKm={porKmDe('repuestos', item.id)} total={total}
+                abierta={abierto === `r${item.id}`} onAbrir={() => abrir(`r${item.id}`)} textoBoton="Nuevo precio"
               >
                 <Formulario
-                  tipo="fijo" textoGuardar="Actualizar" {...comunes}
-                  inicial={{ nombre: item.nombre, valor_anual: Number(item.valor_anual), fecha_vencimiento: soloFecha(item.fecha_vencimiento) }}
-                  onGuardar={(form) => guardar(() => pedir(`/gastos-fijos/${item.id}`, { method: 'PUT', body: form }), form.nombre)}
-                  onBorrar={() => borrar(`/gastos-fijos/${item.id}`, item.nombre)}
+                  tipo="repuesto" textoGuardar="Actualizar" {...comunes}
+                  inicial={{ nombre: item.nombre, precio: Number(item.precio), vida_util_km: item.vida_util_km }}
+                  onGuardar={(form) => guardar(() => pedir(`/repuestos/${item.id}`, { method: 'PUT', body: form }), form.nombre)}
+                  onBorrar={() => borrar(`/repuestos/${item.id}`, item.nombre)}
                 />
               </Fila>
-            )
-          })}
-        </ul>
-        {!cargando && fijos.length === 0 && <p className="gastos-vacio">Agrega el SOAT, la tecnomecánica o el impuesto.</p>}
-      </section>
+            ))}
+          </ul>
+          {!cargando && repuestos.length === 0 && <p className="gastos-vacio">Todavía solo cuentas la gasolina. Agrega el aceite o las llantas para ver lo que de verdad te cuesta.</p>}
+        </section>
+
+        <section className="grupo" aria-labelledby="anual">
+          <div className="grupo-titulo">
+            <h2 id="anual">Lo que pagas una vez al año</h2>
+            <button type="button" className="secondary-btn" aria-expanded={abierto === 'nuevo-fijo'} onClick={() => abrir('nuevo-fijo')}>Agregar pago anual</button>
+          </div>
+          {abierto === 'nuevo-fijo' && (
+            <Formulario
+              tipo="fijo" inicial={{ nombre: '', valor_anual: '', fecha_vencimiento: '' }} textoGuardar="Agregar pago" {...comunes}
+              onGuardar={(form) => guardar(() => pedir(`/motos/${moto.id}/gastos-fijos`, { method: 'POST', body: form }), form.nombre)}
+            />
+          )}
+          <ul className="gastos">
+            {fijos.map((item) => {
+              const vence = vencimiento(item.fecha_vencimiento)
+              return (
+                <Fila
+                  key={item.id} nombre={item.nombre} detalle={`${dinero(item.valor_anual)}, ${vence.texto}`} urgente={vence.urgente}
+                  porKm={porKmDe('gastos_fijos', item.id)} total={total}
+                  abierta={abierto === `f${item.id}`} onAbrir={() => abrir(`f${item.id}`)} textoBoton="Lo renové"
+                >
+                  <Formulario
+                    tipo="fijo" textoGuardar="Actualizar" {...comunes}
+                    inicial={{ nombre: item.nombre, valor_anual: Number(item.valor_anual), fecha_vencimiento: soloFecha(item.fecha_vencimiento) }}
+                    onGuardar={(form) => guardar(() => pedir(`/gastos-fijos/${item.id}`, { method: 'PUT', body: form }), form.nombre)}
+                    onBorrar={() => borrar(`/gastos-fijos/${item.id}`, item.nombre)}
+                  />
+                </Fila>
+              )
+            })}
+          </ul>
+          {!cargando && fijos.length === 0 && <p className="gastos-vacio">Agrega el SOAT, la tecnomecánica o el impuesto.</p>}
+        </section>
+      </div>
     </>
   )
 }
@@ -319,7 +321,7 @@ export function GastosMotoPage({ motoId, onSelectMoto, onLogout, onUnauthorized,
         </div>
       </header>
       <main className="container cuentas-main">
-        <div className="cuentas-titulo">
+        <div className="titulo-pagina">
           <h1 className="section-title">Gastos</h1>
           {motos?.length > 1 && (
             <div className="elegir-moto" role="group" aria-label="Moto">

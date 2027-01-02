@@ -87,9 +87,9 @@ export function ForoPage({ onOpenPost, onGoProfile, onGoForum, onGoMyProfile, on
         </div>
       </header>
       <main className="container forum-main">
-        <div className="forum-heading">
+        <div className="titulo-pagina">
           <div>
-            <h1 className="section-title">Foro Controll</h1>
+            <h1 className="section-title">Foro</h1>
             <p className="section-lead">Comparte lo que aprendes sobre tu moto y encuentra gente para rodar.</p>
           </div>
           <button className="submit-btn forum-new-button" type="button" onClick={() => { setIsCreating((current) => !current); setError('') }}>

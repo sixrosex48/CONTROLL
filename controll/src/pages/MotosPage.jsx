@@ -107,7 +107,7 @@ export function MotosPage({ onGoExpenses, onLogout, onUnauthorized, onGoForum, o
       </header>
 
       <main className="container motos-main">
-        <div className="motos-heading">
+        <div className="titulo-pagina">
           <div>
             <h1 className="section-title">Mis motos</h1>
             <p className="section-lead">Los datos y la foto de cada moto que usas.</p>
@@ -141,7 +141,7 @@ export function MotosPage({ onGoExpenses, onLogout, onUnauthorized, onGoForum, o
                     <button type="button" className="moto-action moto-delete" onClick={() => deleteMoto(moto)}>Borrar</button>
                   </div>
                 </div>
-                <dl className="moto-specs">
+                <dl className="ficha moto-specs">
                   <div><dt>Recorrido diario</dt><dd>{formatNumber(moto.km_por_dia)} km/día</dd></div>
                   <div><dt>Precio del galón</dt><dd>${formatNumber(moto.precio_galon)}</dd></div>
                   <div><dt>Rendimiento</dt><dd>{formatNumber(moto.km_por_galon)} km/gal</dd></div>
